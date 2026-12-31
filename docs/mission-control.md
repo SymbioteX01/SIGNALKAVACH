@@ -16,9 +16,9 @@ Statuses: `NOT_STARTED` | `IN_PROGRESS` | `BLOCKED` | `VERIFICATION` | `COMPLETE
 | M02 | Security Operations Centre Frontend (Combined UI Direction) | `COMPLETED` | 2026-12-31 | 2026-12-31 | `6dd5f21` | PASS |
 | M03 | Multi-Modal Threat Scanner | `COMPLETED` | 2026-12-31 | 2026-12-31 | `b03cc8e` | PASS |
 | M04 | Deterministic Security Detection Engine | `COMPLETED` | 2026-12-31 | 2026-12-31 | `a40366f` | PASS |
-| M05 | Explainable Risk Intelligence Engine | `COMPLETED` | 2026-12-31 | 2026-12-31 | (committed next) | PASS |
-| M06 | Claude AI Explanation Integration | `IN_PROGRESS` | 2026-12-31 | — | — | PENDING |
-| M07 | Payment Protection Simulation | `NOT_STARTED` | — | — | — | PENDING |
+| M05 | Explainable Risk Intelligence Engine | `COMPLETED` | 2026-12-31 | 2026-12-31 | `b63b708` | PASS |
+| M06 | Claude AI Explanation Integration | `COMPLETED` | 2026-12-31 | 2026-12-31 | (committed next) | PASS |
+| M07 | Payment Protection Simulation | `IN_PROGRESS` | 2026-12-31 | — | — | PENDING |
 | M08 | Incident Management System | `NOT_STARTED` | — | — | — | PENDING |
 | M09 | Evidence Management and Report Generation | `NOT_STARTED` | — | — | — | PENDING |
 | M10 | Complete Product Integration | `NOT_STARTED` | — | — | — | PENDING |
@@ -62,6 +62,11 @@ Statuses: `NOT_STARTED` | `IN_PROGRESS` | `BLOCKED` | `VERIFICATION` | `COMPLETE
 ### M05 — Explainable Risk Intelligence Engine (`COMPLETED`)
 - **Implemented:** Independent weighted scoring engine (`backend/app/engines/risk/scorer.py`, `RISK_MODEL_VERSION = "1.0.0"`), severity bands (`LOW` 0–24, `MEDIUM` 25–49, `HIGH` 50–74, `CRITICAL` 75–100), deduplication, per-category contribution caps, lone-LOW/MEDIUM safeguard, explicit `is_probability=False` and `statistical_confidence=None`, documented ML deferral (`docs/research/risk-model-and-ml-evaluation.md`, `app/engines/ml/__init__.py`).
 - **Tests Executed & Results:** `pytest -v`: **31 passed, 1 warning in 0.87s**.
+
+### M06 — Claude AI Explanation Integration (`COMPLETED`)
+- **Implemented:** `backend/app/engines/explainability/service.py` using `httpx` directly against Anthropic Messages API with strict Pydantic schema validation (`AIExplanationContent`), PII/numeric redaction (`sanitize_evidence_snippet`), `<untrusted_evidence>` prompt-injection isolation, zero score-mutation authority, explicit `provider` / `ai_status` honesty, and deterministic local fallback.
+- **Tests Executed & Results:** `pytest -v`: **36 passed, 1 warning in 0.97s** (unconfigured fallback, PII sanitization, mocked valid Claude response, malformed JSON fallback, timeout & HTTP 503 fallback).
+- **Known Limitations:** Live Anthropic API call was not executed because `ANTHROPIC_API_KEY` is unset locally (ENV-02).
 
 ---
 
