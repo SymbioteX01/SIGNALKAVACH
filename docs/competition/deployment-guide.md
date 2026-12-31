@@ -1,6 +1,10 @@
 # Deployment Guide — SIGNALKAVACH
 
-**Current Deployment Status:** Prepared (`vercel.json`, `render.yaml`), **not yet deployed to live cloud** because no external Vercel/Render/PostgreSQL credentials were supplied in this workspace.
+**Current Deployment Status:**
+- **Frontend (Live on Vercel):** https://signalkavach.vercel.app (`prj_yP6pFMBXU38nU7RdP1EGtCmUdqC9`, deployment `dpl_2Y6NX1qMm5xHTDNTcwqvJt4uNMt8`).
+- **Source Repository (GitHub):** https://github.com/SymbioteX01/SIGNALKAVACH
+- **Backend (FastAPI + SQLite/PostgreSQL):** Prepared in `render.yaml`, **not yet deployed to a Python host** — so the live Vercel frontend honestly displays `Server offline` until `VITE_API_BASE_URL` points to a hosted FastAPI endpoint (with matching `CORS_ORIGINS=https://signalkavach.vercel.app`).
+- **Note on Vercel ↔ GitHub auto-deploys:** Vercel API reported the GitHub App integration is not yet installed on `SymbioteX01/SIGNALKAVACH`. Installing it in the Vercel dashboard enables automatic deploys on future Git pushes.
 
 ---
 
