@@ -18,9 +18,9 @@ Statuses: `NOT_STARTED` | `IN_PROGRESS` | `BLOCKED` | `VERIFICATION` | `COMPLETE
 | M04 | Deterministic Security Detection Engine | `COMPLETED` | 2026-12-31 | 2026-12-31 | `a40366f` | PASS |
 | M05 | Explainable Risk Intelligence Engine | `COMPLETED` | 2026-12-31 | 2026-12-31 | `b63b708` | PASS |
 | M06 | Claude AI Explanation Integration | `COMPLETED` | 2026-12-31 | 2026-12-31 | `4f1e383` | PASS |
-| M07 | Payment Protection Simulation | `COMPLETED` | 2026-12-31 | 2026-12-31 | (committed next) | PASS |
-| M08 | Incident Management System | `IN_PROGRESS` | 2026-12-31 | — | — | PENDING |
-| M09 | Evidence Management and Report Generation | `NOT_STARTED` | — | — | — | PENDING |
+| M07 | Payment Protection Simulation | `COMPLETED` | 2026-12-31 | 2026-12-31 | `8a53afc` | PASS |
+| M08 | Incident Management System | `COMPLETED` | 2026-12-31 | 2026-12-31 | (committed next) | PASS |
+| M09 | Evidence Management and Report Generation | `IN_PROGRESS` | 2026-12-31 | — | — | PENDING |
 | M10 | Complete Product Integration | `NOT_STARTED` | — | — | — | PENDING |
 | M11 | Security, Reliability and Quality Audit | `NOT_STARTED` | — | — | — | PENDING |
 | M12 | Competition Release and Presentation | `NOT_STARTED` | — | — | — | PENDING |
@@ -71,6 +71,10 @@ Statuses: `NOT_STARTED` | `IN_PROGRESS` | `BLOCKED` | `VERIFICATION` | `COMPLETE
 ### M07 — Payment Protection Simulation (`COMPLETED`)
 - **Implemented:** Wired `POST /api/v1/scans/{text,url,qr,image}` through the full M03→M04→M05→M06 pipeline (`FullScanAnalysis`); extended `apiClient.ts` with `apiPostJson`/`apiPatchJson`/`apiPostForm`; added typed `kavachApi.ts` and `types/api.ts`; upgraded `PaymentProtectionPage.tsx` with 3 demo scenarios, optional `Run live analysis` trigger against FastAPI, Cancel/Continue demo states, and explicit simulation-only disclaimer. Installed `alembic`, `reportlab`, and `ruff` ahead of M08–M11.
 - **Tests Executed & Results:** Backend `pytest -v`: **36 passed, 1 warning in 0.93s**. Frontend `tsc -b --noEmit`: exit `0`; `vitest run`: **12 passed (2 test files)**.
+
+### M08 — Incident Management System (`COMPLETED`)
+- **Implemented:** Full SQLAlchemy 2.0 relational schema (7 tables: `scans`, `scan_indicators`, `incidents`, `incident_events`, `evidence_files`, `risk_rules`, `audit_logs`) with SQLite `PRAGMA foreign_keys=ON`; Alembic config & migration `0001_initial_schema.py`; `risk_rules` seeding (`init_db.py`); persistence repository (`persistence.py`); scan persistence + `GET /api/v1/scans` & `/{id}`; `POST/GET/PATCH /api/v1/incidents`; `GET /api/v1/dashboard/summary`; isolated `StaticPool` in-memory test DB fixture.
+- **Tests Executed & Results:** `pytest -v`: **40 passed, 2 warnings in 5.98s** (including live `alembic upgrade head` against clean SQLite temp DB).
 
 ---
 

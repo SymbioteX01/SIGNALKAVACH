@@ -34,6 +34,8 @@ class Settings(BaseSettings):
     anthropic_api_key: str | None = None
     anthropic_model: str = "claude-3-5-haiku-latest"
     anthropic_timeout_seconds: float = 12.0
+    evidence_storage_dir: str = "./storage/evidence"
+    rate_limit_per_minute: int = 120
 
     @field_validator("api_v1_prefix")
     @classmethod

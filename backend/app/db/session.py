@@ -8,7 +8,7 @@ from collections.abc import Generator
 from functools import lru_cache
 from typing import Any
 
-from sqlalchemy import Engine, create_engine
+from sqlalchemy import Engine, create_engine, event
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from app.core.config import get_settings
@@ -27,7 +27,14 @@ def _build_engine_kwargs(database_url: str) -> dict[str, Any]:
 
 def build_engine(database_url: str) -> Engine:
     """Create a SQLAlchemy engine compatible with SQLite and PostgreSQL."""
-    return create_engine(database_url, **_build_engine_kwargs(database_url))
+    engine = create_engine(database_url, **_build_engine_kwargs(database_url))
+    if database_url.startswith("sqlite"):
+        @event.listens_for(engine, "connect")
+        def _enable_sqlite_fk(dbapi_connection: Any, _connection_record: Any) -> None:
+            cursor = dbapi_connection.cursor()
+            cursor.execute("PRAGMA foreign_keys=ON")
+            cursor.close()
+    return engine
 
 
 @lru_cache

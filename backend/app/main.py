@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.v1.router import api_v1_router
 from app.core.config import Settings, get_settings
 from app.core.errors import register_exception_handlers
+from app.db.init_db import ensure_tables_created
 from app.db.session import dispose_engine
 
 logger = logging.getLogger("signalkavach.api")
@@ -35,6 +36,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             active_settings.app_version,
             active_settings.app_env,
         )
+        if active_settings.app_env == "development":
+            ensure_tables_created()
         try:
             yield
         finally:

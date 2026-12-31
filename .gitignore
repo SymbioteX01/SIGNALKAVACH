@@ -21,13 +21,14 @@ build/
 *.pem
 *.key
 
-# Local Databases
+# Local Databases & Uploaded Evidence
 *.db
 *.db-journal
 *.db-shm
 *.db-wal
 *.sqlite
 *.sqlite3
+backend/storage/
 
 # Node / Frontend
 node_modules/
