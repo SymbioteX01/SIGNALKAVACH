@@ -46,12 +46,21 @@ def register_exception_handlers(app: FastAPI) -> None:
             exc.status_code,
             ("http_error", "The request failed."),
         )
-        # Avoid reflecting raw internal messages for server errors.
-        message = (
-            str(exc.detail)
-            if exc.status_code < 500 and isinstance(exc.detail, str) and exc.status_code not in _HTTP_STATUS_CODES
-            else default_message
-        )
+        # Preserve explicit client-facing 400 details; keep other status messages standardized.
+        if (
+            exc.status_code == status.HTTP_400_BAD_REQUEST
+            and isinstance(exc.detail, str)
+            and exc.detail.strip()
+        ):
+            message = exc.detail
+        elif (
+            exc.status_code < 500
+            and isinstance(exc.detail, str)
+            and exc.status_code not in _HTTP_STATUS_CODES
+        ):
+            message = exc.detail
+        else:
+            message = default_message
         return JSONResponse(
             status_code=exc.status_code,
             content=build_error_payload(code=code, message=message),

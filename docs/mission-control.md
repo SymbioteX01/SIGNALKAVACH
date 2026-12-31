@@ -13,9 +13,9 @@ Statuses: `NOT_STARTED` | `IN_PROGRESS` | `BLOCKED` | `VERIFICATION` | `COMPLETE
 | # | Mission Title | Status | Start Date | Completion Date | Commit Hash | Acceptance Verdict |
 | --- | --- | --- | --- | --- | --- | --- |
 | M01 | Foundation and Repository Initialization | `COMPLETED` | 2026-12-31 | 2026-12-31 | `942704bcc9b234957e24d1f09b633348d7c44699` | PASS |
-| M02 | Security Operations Centre Frontend (Combined UI Direction) | `COMPLETED` | 2026-12-31 | 2026-12-31 | (committed right after log update) | PASS |
-| M03 | Multi-Modal Threat Scanner | `IN_PROGRESS` | 2026-12-31 | — | — | PENDING |
-| M04 | Deterministic Security Detection Engine | `NOT_STARTED` | — | — | — | PENDING |
+| M02 | Security Operations Centre Frontend (Combined UI Direction) | `COMPLETED` | 2026-12-31 | 2026-12-31 | `6dd5f21` | PASS |
+| M03 | Multi-Modal Threat Scanner | `COMPLETED` | 2026-12-31 | 2026-12-31 | (committed next) | PASS |
+| M04 | Deterministic Security Detection Engine | `IN_PROGRESS` | 2026-12-31 | — | — | PENDING |
 | M05 | Explainable Risk Intelligence Engine | `NOT_STARTED` | — | — | — | PENDING |
 | M06 | Claude AI Explanation Integration | `NOT_STARTED` | — | — | — | PENDING |
 | M07 | Payment Protection Simulation | `NOT_STARTED` | — | — | — | PENDING |
@@ -49,6 +49,11 @@ Statuses: `NOT_STARTED` | `IN_PROGRESS` | `BLOCKED` | `VERIFICATION` | `COMPLETE
 - **Tests Executed & Results:** `tsc -b --noEmit` exit `0`; `vitest run` **12 passed (2 test files)**; `vite build` exit `0` (`dist/assets/index-BLU2iZY7.js`, 378.01 kB gzip 114.40 kB); `npm audit` `0 vulnerabilities`.
 - **Visual Verification:** Inspected live via `vite preview` at `http://127.0.0.1:5173/` across `/`, `/protection`, `/check`, `/incidents` with zero console errors and honest offline `Disconnected` status; adjusted active nav dot offset to clear descenders and rebuilt cleanly.
 - **Known Limitations:** Preview data only for scans/incidents until M03–M09 backend APIs connect; Zod v4 produces two non-blocking Rollup comment warnings during Vite build.
+
+### M03 — Multi-Modal Threat Scanner (`COMPLETED`)
+- **Implemented:** `POST /api/v1/scans/text`, `/url`, `/qr`, `/image` (`app/api/v1/scans.py`), SSRF-safe lexical URL & UPI parser (`url_parser.py` — zero outbound fetches), zero-width Unicode normalization (`scanner_service.py`), upload hardening (5 MB cap, extension/MIME/magic-byte check, PIL decompression bomb guard, path traversal stripping, random UUID temp cleanup), real OpenCV QR decoding (`image_scanner.py`), and honest Tesseract availability probe. Installed `python-multipart`, `opencv-python-headless`, `Pillow`, `qrcode`. Expanded CORS methods for write routes; updated `errors.py` to pass safe explicit 400 validation messages.
+- **Tests Executed & Results:** `pytest -v`: **18 passed, 1 warning in 0.99s** (9 health + 9 scanner tests including real generated QR PNG decoding, spoofed signature rejection, oversized upload rejection, SSRF loopback/userinfo redaction, and OCR status honesty).
+- **Known Limitations:** Tesseract OCR binary is not installed on host, so screenshot uploads honestly return `ocr_status: "unavailable"`.
 
 ---
 

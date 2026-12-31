@@ -28,6 +28,12 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
     database_url: str = "sqlite:///./signalkavach.db"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
+    max_upload_bytes: int = 5 * 1024 * 1024
+    max_text_length: int = 4000
+    max_url_length: int = 2048
+    anthropic_api_key: str | None = None
+    anthropic_model: str = "claude-3-5-haiku-latest"
+    anthropic_timeout_seconds: float = 12.0
 
     @field_validator("api_v1_prefix")
     @classmethod
