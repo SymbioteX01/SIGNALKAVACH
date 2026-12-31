@@ -1,0 +1,25 @@
+# Render Blueprint for SIGNALKAVACH FastAPI backend.
+# Provide real DATABASE_URL, CORS_ORIGINS, and optional ANTHROPIC_API_KEY in dashboard secrets.
+services:
+  - type: web
+    name: signalkavach-api
+    runtime: python
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: API_V1_PREFIX
+        value: /api/v1
+      - key: LOG_LEVEL
+        value: INFO
+      - key: CORS_ORIGINS
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: EVIDENCE_STORAGE_DIR
+        value: /var/data/evidence

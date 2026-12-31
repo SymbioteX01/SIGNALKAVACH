@@ -22,8 +22,8 @@ Statuses: `NOT_STARTED` | `IN_PROGRESS` | `BLOCKED` | `VERIFICATION` | `COMPLETE
 | M08 | Incident Management System | `COMPLETED` | 2026-12-31 | 2026-12-31 | `5b5d548` | PASS |
 | M09 | Evidence Management and Report Generation | `COMPLETED` | 2026-12-31 | 2026-12-31 | `1f65750` | PASS |
 | M10 | Complete Product Integration | `COMPLETED` | 2026-12-31 | 2026-12-31 | (committed next) | PASS |
-| M11 | Security, Reliability and Quality Audit | `COMPLETED` | 2026-12-31 | 2026-12-31 | (committed next) | PASS |
-| M12 | Competition Release and Presentation | `IN_PROGRESS` | 2026-12-31 | — | — | PENDING |
+| M11 | Security, Reliability and Quality Audit | `COMPLETED` | 2026-12-31 | 2026-12-31 | `88ffdec` | PASS |
+| M12 | Competition Release and Presentation | `COMPLETED` | 2026-12-31 | 2026-12-31 | (final commit) | PASS (local release; cloud deploy pending creds) |
 
 ---
 
@@ -88,6 +88,30 @@ Statuses: `NOT_STARTED` | `IN_PROGRESS` | `BLOCKED` | `VERIFICATION` | `COMPLETE
 - **Implemented:** Thread-safe sliding-window rate limiter (`app/core/rate_limit.py`, returning `429` + `Retry-After`, health endpoint exempted); added `Permissions-Policy` header; fixed Starlette `HTTP_422_UNPROCESSABLE_CONTENT` deprecation; added `pyproject.toml` Ruff config and cleaned all import/style issues; wrote `tests/test_security_audit.py`, `docs/security/final-security-audit.md`, and `docs/testing/quality-report.md`.
 - **Verification Results:** `ruff check app tests`: **`All checks passed!`**; `pytest -v`: **49 passed, 1 warning in 6.41s**; `npm audit`: **`0 vulnerabilities`**.
 - **Accepted Limitations:** Local demo profile (no multi-user auth), in-memory single-process rate limiter, ESLint not installed, `pip-audit` not run.
+
+### M12 — Competition Release and Presentation (`COMPLETED`)
+- **Implemented:** `frontend/vercel.json`, `render.yaml`, `scripts/seed-demo-data.py` (fixed `os.chdir(BACKEND_DIR)` so SQLite/storage paths always match `uvicorn`), `docs/competition/deployment-guide.md`, `docs/competition/presentation-outline.md`, `docs/competition/demo-script.md`, and final `README.md` covering all 12 missions.
+- **Live Gate 12 Verification:** Seeded 4 synthetic scans (`LOW 0`, `CRITICAL 90`, `HIGH 71`, `QR LOW 22`) + `INC-001` with `demo-sms-transcript.txt` (`SHA-256: 00f515d768939f47...`). Verified end-to-end in live browser (`http://127.0.0.1:5173/` ↔ `http://127.0.0.1:8000`): Home (`API Connected`, `LIVE BACKEND DATA`, exact counts `4 / 1 / 1 / 1`), Scanner submission (`CRITICAL 100/100`, 7 indicators with `RULE-URL-010` category-capped at `+0`, honest `local-fallback · unconfigured`), Payment Protection (`Cancel payment` safe state), Incident Detail (`1930`, `cybercrime.gov.in`, full SHA-256 digest, ReportLab PDF download URL). Zero console errors.
+- **Deployment Status:** Configs prepared and documented; **live cloud deployment pending** external Vercel/Render/PostgreSQL credentials.
+
+---
+
+## Final 12-Gate Quality Summary
+
+| Gate | Requirement | Status |
+| --- | --- | --- |
+| 1 | Application starts reliably | PASS |
+| 2 | Frontend & backend communicate | PASS |
+| 3 | All 7 major screens function | PASS |
+| 4 | Multimodal input processing (text/URL/QR/honest OCR) | PASS |
+| 5 | Evidence-backed detection rules (10 categories + negation guard) | PASS |
+| 6 | Deterministic, capped, documented risk scoring | PASS |
+| 7 | AI explanations fail safely (`local-fallback`) | PASS |
+| 8 | Payment protection simulation works | PASS |
+| 9 | Incident records persist (SQLAlchemy + Alembic) | PASS |
+| 10 | Evidence SHA-256 hashing & ReportLab PDF reports work | PASS |
+| 11 | Security & negative tests + Ruff + npm audit pass | PASS |
+| 12 | Complete end-to-end live demonstration verified | PASS |
 
 ---
 
