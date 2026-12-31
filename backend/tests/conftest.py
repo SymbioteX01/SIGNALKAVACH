@@ -3,8 +3,8 @@
 from collections.abc import Generator
 from pathlib import Path
 
-from fastapi.testclient import TestClient
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy import StaticPool
 from sqlalchemy.orm import Session, sessionmaker
 

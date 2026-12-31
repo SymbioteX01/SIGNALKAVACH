@@ -1,8 +1,8 @@
 """Tests for application startup, health endpoint, CORS, config, and error safety."""
 
+import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
-import pytest
 
 from app.core.config import Settings
 from app.db.session import build_engine

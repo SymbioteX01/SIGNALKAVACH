@@ -3,9 +3,9 @@
 import hashlib
 import io
 import json
-from pathlib import Path
 import re
 import uuid
+from pathlib import Path
 from xml.sax.saxutils import escape
 
 from reportlab.lib import colors

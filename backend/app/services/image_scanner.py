@@ -2,11 +2,11 @@
 
 import io
 import os
-from pathlib import Path
 import shutil
 import subprocess
 import tempfile
 import uuid
+from pathlib import Path
 
 import cv2
 import numpy as np

@@ -22,8 +22,8 @@ Statuses: `NOT_STARTED` | `IN_PROGRESS` | `BLOCKED` | `VERIFICATION` | `COMPLETE
 | M08 | Incident Management System | `COMPLETED` | 2026-12-31 | 2026-12-31 | `5b5d548` | PASS |
 | M09 | Evidence Management and Report Generation | `COMPLETED` | 2026-12-31 | 2026-12-31 | `1f65750` | PASS |
 | M10 | Complete Product Integration | `COMPLETED` | 2026-12-31 | 2026-12-31 | (committed next) | PASS |
-| M11 | Security, Reliability and Quality Audit | `IN_PROGRESS` | 2026-12-31 | — | — | PENDING |
-| M12 | Competition Release and Presentation | `NOT_STARTED` | — | — | — | PENDING |
+| M11 | Security, Reliability and Quality Audit | `COMPLETED` | 2026-12-31 | 2026-12-31 | (committed next) | PASS |
+| M12 | Competition Release and Presentation | `IN_PROGRESS` | 2026-12-31 | — | — | PENDING |
 
 ---
 
@@ -83,6 +83,11 @@ Statuses: `NOT_STARTED` | `IN_PROGRESS` | `BLOCKED` | `VERIFICATION` | `COMPLETE
 ### M10 — Complete Product Integration (`COMPLETED`)
 - **Implemented:** Wired all 7 frontend screens to live FastAPI + SQLite APIs (`DashboardPage` ← `dashboard/summary`, `ScannerPage` → `scans/{text,url,qr,image}`, `AnalysisPage` ← `scans/{id}` with honest `provider`/`ai_status` badge & `"Report this"` prefill, `PaymentProtectionPage` ← router-state or live analysis or demo scenarios, `IncidentsPage` ↔ `incidents` search/filter/create, `IncidentDetailPage` ↔ status updates + SHA-256 evidence upload + ReportLab PDF link, `SettingsPage` accurate live module statuses). Removed unused preview mock arrays from `demoData.ts` (retaining only simulation-only `DEMO_PAYMENT_SCENARIOS`).
 - **Tests Executed & Results:** Backend `pytest -v`: **44 passed, 2 warnings in 6.21s** (including full `test_e2e_workflow.py` Detect→Explain→Incident→Evidence→PDF→Dashboard journey). Frontend `tsc -b --noEmit`: exit `0`; `vitest run`: **10 passed (2 test files)**; `vite build`: exit `0` (`dist/assets/index-bZ7NtqXs.js`, 385.35 kB gzip 115.79 kB).
+
+### M11 — Security, Reliability and Quality Audit (`COMPLETED`)
+- **Implemented:** Thread-safe sliding-window rate limiter (`app/core/rate_limit.py`, returning `429` + `Retry-After`, health endpoint exempted); added `Permissions-Policy` header; fixed Starlette `HTTP_422_UNPROCESSABLE_CONTENT` deprecation; added `pyproject.toml` Ruff config and cleaned all import/style issues; wrote `tests/test_security_audit.py`, `docs/security/final-security-audit.md`, and `docs/testing/quality-report.md`.
+- **Verification Results:** `ruff check app tests`: **`All checks passed!`**; `pytest -v`: **49 passed, 1 warning in 6.41s**; `npm audit`: **`0 vulnerabilities`**.
+- **Accepted Limitations:** Local demo profile (no multi-user auth), in-memory single-process rate limiter, ESLint not installed, `pip-audit` not run.
 
 ---
 

@@ -2,9 +2,9 @@
 
 import io
 
+import qrcode
 from fastapi.testclient import TestClient
 from PIL import Image
-import qrcode
 
 
 def _make_qr_png(payload: str) -> bytes:

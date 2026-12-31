@@ -1,15 +1,17 @@
 """Central FastAPI application entry point for SIGNALKAVACH."""
 
+import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
-import logging
 
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.api.v1.router import api_v1_router
 from app.core.config import Settings, get_settings
-from app.core.errors import register_exception_handlers
+from app.core.errors import build_error_payload, register_exception_handlers
+from app.core.rate_limit import InMemoryRateLimiter
 from app.db.init_db import ensure_tables_created
 from app.db.session import dispose_engine
 
@@ -65,15 +67,36 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_headers=["Accept", "Content-Type"],
     )
 
+    rate_limiter = InMemoryRateLimiter(max_requests=active_settings.rate_limit_per_minute)
+
     @app.middleware("http")
     async def add_security_headers(
         request: Request,
         call_next: Callable[[Request], Awaitable[Response]],
     ) -> Response:
+        health_path = f"{active_settings.api_v1_prefix}/health"
+        if (
+            request.url.path.startswith(active_settings.api_v1_prefix)
+            and request.url.path != health_path
+            and request.method != "OPTIONS"
+        ):
+            client_ip = request.client.host if request.client else "unknown"
+            allowed, retry_after = rate_limiter.allow(client_ip)
+            if not allowed:
+                return JSONResponse(
+                    status_code=429,
+                    headers={"Retry-After": str(retry_after)},
+                    content=build_error_payload(
+                        code="rate_limit_exceeded",
+                        message="Too many requests. Please wait before retrying.",
+                    ),
+                )
+
         response = await call_next(request)
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("X-Frame-Options", "DENY")
         response.headers.setdefault("Referrer-Policy", "no-referrer")
+        response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
         if request.url.path.startswith(active_settings.api_v1_prefix):
             response.headers.setdefault("Cache-Control", "no-store")
         return response

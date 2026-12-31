@@ -1,8 +1,8 @@
 """Tests for Mission 08 persistence, incident CRUD, timeline, dashboard summary, and Alembic."""
 
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 
 from fastapi.testclient import TestClient
 
