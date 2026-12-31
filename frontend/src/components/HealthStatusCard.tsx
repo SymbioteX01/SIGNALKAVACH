@@ -1,12 +1,6 @@
-import {
-  AlertCircle,
-  CheckCircle2,
-  Loader2,
-  RefreshCw,
-  Server,
-  Terminal,
-} from 'lucide-react';
+import { AlertCircle, CheckCircle2, Loader2, RefreshCw, Terminal } from 'lucide-react';
 import type { BackendHealthQueryView } from '../services/healthService';
+import { PulseBeacon } from './ui/PulseBeacon';
 
 interface HealthStatusCardProps {
   health: BackendHealthQueryView;
@@ -28,12 +22,12 @@ function formatCheckedTime(isoString: string): string {
 export function HealthStatusCard({ health, endpointPath }: HealthStatusCardProps) {
   const { state, result, errorMessage, isChecking, recheck } = health;
 
-  const badgeClasses =
+  const toneClass =
     state === 'connected'
-      ? 'border-kavach-emerald/30 bg-kavach-emerald/10 text-kavach-emerald'
+      ? 'border-kavach-emerald/45 text-kavach-emerald'
       : state === 'checking'
-        ? 'border-slate-500/30 bg-slate-800/80 text-slate-200'
-        : 'border-kavach-danger/30 bg-kavach-danger/10 text-kavach-danger';
+        ? 'border-kavach-amber/45 text-kavach-amber'
+        : 'border-kavach-danger/45 text-kavach-danger';
 
   const statusLabel =
     state === 'connected'
@@ -46,30 +40,31 @@ export function HealthStatusCard({ health, endpointPath }: HealthStatusCardProps
     <section
       aria-label="Backend connectivity status"
       aria-live="polite"
-      className="rounded-xl border border-kavach-border bg-kavach-panel p-6 shadow-lg shadow-black/20"
+      className="border border-white/15 bg-kavach-obsidian/90"
     >
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex items-start gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-kavach-border bg-kavach-bg">
-            <Server className="h-5 w-5 text-kavach-emerald" aria-hidden="true" />
-          </div>
-          <div>
-            <h2 className="text-base font-semibold text-slate-100">
+      <div className="flex flex-col gap-4 border-b border-white/15 p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <div className="flex items-center gap-2.5">
+            <PulseBeacon
+              tone={state === 'connected' ? 'emerald' : state === 'checking' ? 'amber' : 'danger'}
+              ring={state === 'connected'}
+            />
+            <h2 className="text-xs font-semibold uppercase tracking-[0.16em] text-kavach-text">
               Backend Connectivity
             </h2>
-            <p className="mt-0.5 text-sm text-kavach-muted">
-              Live probe to{' '}
-              <code className="rounded bg-kavach-bg px-1.5 py-0.5 font-mono text-xs text-slate-200">
-                GET {endpointPath}
-              </code>
-            </p>
           </div>
+          <p className="mt-1.5 text-xs text-kavach-muted">
+            Live probe to{' '}
+            <code className="border border-white/15 bg-kavach-panel px-1.5 py-0.5 font-mono text-[11px] text-kavach-text">
+              GET {endpointPath}
+            </code>
+          </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-3">
           <span
             data-testid="health-status-badge"
-            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold tracking-wide ${badgeClasses}`}
+            className={`inline-flex items-center gap-1.5 border bg-kavach-panel px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] ${toneClass}`}
           >
             {state === 'connected' ? (
               <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -85,46 +80,54 @@ export function HealthStatusCard({ health, endpointPath }: HealthStatusCardProps
             type="button"
             onClick={recheck}
             disabled={isChecking}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-kavach-border bg-kavach-bg px-3 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:border-kavach-emerald/50 hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
+            className="kavach-btn-secondary py-1.5"
           >
             <RefreshCw
-              className={`h-3.5 w-3.5 ${isChecking ? 'animate-spin' : ''}`}
+              className={`h-3 w-3 ${isChecking ? 'animate-spin' : ''}`}
               aria-hidden="true"
             />
-            {state === 'disconnected' ? 'Retry connection' : 'Check again'}
+            <span>{state === 'disconnected' ? 'Retry connection' : 'Check again'}</span>
           </button>
         </div>
       </div>
 
       {state === 'checking' ? (
-        <div className="mt-5 rounded-lg border border-kavach-border bg-kavach-bg/70 p-4 text-sm text-kavach-muted">
+        <div className="p-5 text-xs text-kavach-muted">
           Checking backend connectivity against the configured FastAPI service...
         </div>
       ) : null}
 
       {state === 'connected' && result ? (
-        <dl className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-lg border border-kavach-border bg-kavach-bg/70 p-3">
-            <dt className="text-xs text-kavach-muted">Service</dt>
-            <dd className="mt-1 break-all font-mono text-sm font-medium text-slate-100 sm:truncate">
+        <dl className="grid grid-cols-1 divide-y divide-white/15 sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
+          <div className="p-4">
+            <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-kavach-muted">
+              Service
+            </dt>
+            <dd className="mt-1.5 break-all font-mono text-sm text-kavach-text">
               {result.payload.service}
             </dd>
           </div>
-          <div className="rounded-lg border border-kavach-border bg-kavach-bg/70 p-3">
-            <dt className="text-xs text-kavach-muted">Version</dt>
-            <dd className="mt-1 font-mono text-sm font-medium text-kavach-emerald">
+          <div className="border-t border-white/15 p-4 sm:border-l sm:border-t-0">
+            <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-kavach-muted">
+              Version
+            </dt>
+            <dd className="mt-1.5 font-mono text-sm text-kavach-emerald">
               v{result.payload.version}
             </dd>
           </div>
-          <div className="rounded-lg border border-kavach-border bg-kavach-bg/70 p-3">
-            <dt className="text-xs text-kavach-muted">HTTP / Latency</dt>
-            <dd className="mt-1 font-mono text-sm font-medium text-slate-100">
+          <div className="border-t border-white/15 p-4 lg:border-t-0">
+            <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-kavach-muted">
+              HTTP / Latency
+            </dt>
+            <dd className="mt-1.5 font-mono text-sm text-kavach-text">
               {result.httpStatus} · {result.latencyMs} ms
             </dd>
           </div>
-          <div className="rounded-lg border border-kavach-border bg-kavach-bg/70 p-3">
-            <dt className="text-xs text-kavach-muted">Last checked</dt>
-            <dd className="mt-1 font-mono text-sm font-medium text-slate-100">
+          <div className="border-t border-white/15 p-4 sm:border-l sm:border-t-0">
+            <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-kavach-muted">
+              Last Checked
+            </dt>
+            <dd className="mt-1.5 font-mono text-sm text-kavach-text">
               {formatCheckedTime(result.checkedAt)}
             </dd>
           </div>
@@ -132,17 +135,17 @@ export function HealthStatusCard({ health, endpointPath }: HealthStatusCardProps
       ) : null}
 
       {state === 'disconnected' ? (
-        <div className="mt-5 rounded-lg border border-kavach-danger/30 bg-kavach-danger/5 p-4">
+        <div className="space-y-3 bg-kavach-danger/5 p-5">
           <p className="text-sm font-medium text-red-300">
             Backend API is currently unreachable.
           </p>
-          <p className="mt-1 text-xs leading-relaxed text-kavach-muted">
+          <p className="text-xs leading-relaxed text-kavach-muted">
             {errorMessage ?? 'No valid response was received from the health endpoint.'}{' '}
             No simulated or cached success state is shown.
           </p>
-          <div className="mt-3 flex items-start gap-2 rounded-md border border-kavach-border bg-kavach-bg px-3 py-2 font-mono text-xs text-slate-300">
+          <div className="flex items-start gap-2 border border-white/15 bg-kavach-obsidian px-3 py-2 font-mono text-xs text-slate-300">
             <Terminal className="mt-0.5 h-3.5 w-3.5 shrink-0 text-kavach-muted" aria-hidden="true" />
-            <span>cd backend &amp;&amp; uvicorn app.main:app --reload</span>
+            <span>cd backend ; .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload</span>
           </div>
         </div>
       ) : null}

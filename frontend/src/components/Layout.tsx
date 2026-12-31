@@ -1,199 +1,197 @@
 import { useState, type ReactNode } from 'react';
-import {
-  Activity,
-  FileText,
-  Home,
-  Lock,
-  Menu,
-  ScanSearch,
-  ShieldAlert,
-  ShieldCheck,
-  X,
-} from 'lucide-react';
+import { Lock, Menu, ShieldCheck, X } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 import type { ConnectivityState } from '../types/health';
+import { PulseBeacon } from './ui/PulseBeacon';
 
 interface LayoutProps {
   children: ReactNode;
   connectivityState: ConnectivityState;
 }
 
-const ACTIVE_NAV_ITEMS = [
-  { to: '/', label: 'Overview', icon: Home, end: true },
-  { to: '/status', label: 'System Status', icon: Activity, end: false },
+const NAV_ITEMS = [
+  { to: '/', label: 'Home', end: true },
+  { to: '/check', label: 'Check', end: false },
+  { to: '/analysis', label: 'Result', end: false },
+  { to: '/protection', label: 'Before you pay', end: false },
+  { to: '/incidents', label: 'My reports', end: false },
+  { to: '/settings', label: 'Settings', end: false },
 ] as const;
-
-const PLANNED_MODULES = [
-  { label: 'Payment Check', icon: ScanSearch },
-  { label: 'Before You Pay', icon: ShieldAlert },
-  { label: 'Incident Reports', icon: FileText },
-] as const;
-
-function StatusDot({ state }: { state: ConnectivityState }) {
-  const colorClass =
-    state === 'connected'
-      ? 'bg-kavach-emerald'
-      : state === 'checking'
-        ? 'bg-slate-400 animate-pulse'
-        : 'bg-kavach-danger';
-
-  return <span className={`h-2 w-2 rounded-full ${colorClass}`} aria-hidden="true" />;
-}
 
 export function Layout({ children, connectivityState }: LayoutProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const headerStatusText =
+  const beaconTone =
+    connectivityState === 'connected'
+      ? 'emerald'
+      : connectivityState === 'checking'
+        ? 'amber'
+        : 'danger';
+
+  const statusText =
     connectivityState === 'connected'
       ? 'API Connected'
       : connectivityState === 'checking'
         ? 'API Checking'
         : 'API Disconnected';
 
-  const sidebarContent = (
-    <div className="flex h-full flex-col justify-between p-4">
-      <div>
-        <div className="flex items-center justify-between px-2 py-2">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-kavach-emerald/30 bg-kavach-emerald/10">
-              <ShieldCheck className="h-5 w-5 text-kavach-emerald" aria-hidden="true" />
-            </div>
-            <div>
-              <span className="block text-sm font-bold tracking-wider text-slate-100">
-                SIGNALKAVACH
-              </span>
-              <span className="block text-[11px] text-kavach-muted">
-                Foundation · v0.1.0
-              </span>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen(false)}
-            className="rounded-md p-1.5 text-kavach-muted hover:bg-kavach-border hover:text-slate-100 lg:hidden"
-            aria-label="Close navigation menu"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-
-        <nav aria-label="Primary navigation" className="mt-6 space-y-1">
-          <p className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-            Active Shell
-          </p>
-          {ACTIVE_NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={end}
-              onClick={() => setMobileMenuOpen(false)}
-              className={({ isActive }) =>
-                `flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-                  isActive
-                    ? 'border border-kavach-emerald/25 bg-kavach-emerald/10 text-kavach-emerald'
-                    : 'border border-transparent text-kavach-muted hover:bg-kavach-panel-elevated hover:text-slate-100'
-                }`
-              }
-            >
-              <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{label}</span>
-            </NavLink>
-          ))}
-        </nav>
-
-        <div className="mt-7 border-t border-kavach-border pt-5">
-          <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-            Upcoming Modules
-          </p>
-          <ul className="space-y-1" aria-label="Planned modules not yet implemented">
-            {PLANNED_MODULES.map(({ label, icon: Icon }) => (
-              <li
-                key={label}
-                aria-disabled="true"
-                className="flex cursor-default items-center justify-between rounded-lg px-3 py-2 text-sm text-slate-500"
-              >
-                <span className="flex items-center gap-2.5">
-                  <Icon className="h-4 w-4 shrink-0 opacity-60" aria-hidden="true" />
-                  <span>{label}</span>
-                </span>
-                <span className="rounded border border-slate-700/80 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-slate-500">
-                  Planned
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-
-      <div className="rounded-xl border border-kavach-emerald/20 bg-kavach-emerald/5 p-3.5">
-        <div className="flex items-start gap-2.5">
-          <Lock className="mt-0.5 h-4 w-4 shrink-0 text-kavach-emerald" aria-hidden="true" />
-          <p className="text-xs leading-relaxed text-emerald-200/90">
-            We never ask for your OTP, UPI PIN, or password.
-          </p>
-        </div>
-      </div>
-    </div>
-  );
-
   return (
-    <div className="min-h-screen bg-kavach-bg text-slate-100 soc-grid-bg">
-      {/* Mobile slide-over sidebar (mounted only when open to avoid duplicate nav landmarks) */}
+    <div className="min-h-screen kavach-atmosphere text-kavach-text flex flex-col">
+      {/* Top editorial minimal nav bar inspired by sharp monochrome layout + safety status */}
+      <header className="sticky top-0 z-30 border-b border-white/15 kavach-nav-scrim backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
+          <NavLink to="/" className="flex items-center gap-2.5 shrink-0">
+            <span className="flex h-8 w-8 items-center justify-center border border-kavach-emerald/50 bg-kavach-obsidian">
+              <ShieldCheck className="h-4 w-4 text-kavach-emerald" aria-hidden="true" />
+            </span>
+            <span className="font-display text-sm font-semibold tracking-[0.18em] text-kavach-text">
+              SIGNALKAVACH
+            </span>
+          </NavLink>
+
+          {/* Desktop centered minimal navigation with signature 6px active dot */}
+          <nav
+            aria-label="Primary navigation"
+            className="hidden items-center gap-7 lg:flex"
+          >
+            {NAV_ITEMS.map(({ to, label, end }) => (
+              <NavLink
+                key={to}
+                to={to}
+                end={end}
+                className={({ isActive }) =>
+                  `relative py-2 text-xs font-medium tracking-[0.06em] transition-colors ${
+                    isActive
+                      ? 'text-kavach-text'
+                      : 'text-kavach-muted hover:text-kavach-text'
+                  }`
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    <span>{label}</span>
+                    {isActive ? (
+                      <span
+                        className="absolute -bottom-1.5 left-1/2 -translate-x-1/2"
+                        aria-hidden="true"
+                      >
+                        <PulseBeacon tone="white" ring />
+                      </span>
+                    ) : null}
+                  </>
+                )}
+              </NavLink>
+            ))}
+          </nav>
+
+          <div className="flex items-center gap-3 shrink-0">
+            <NavLink
+              to="/settings"
+              className="hidden items-center gap-2 border border-white/20 bg-kavach-obsidian px-3 py-1.5 text-[11px] font-medium tracking-[0.06em] text-kavach-text transition-colors hover:border-white/40 sm:inline-flex"
+            >
+              <PulseBeacon tone={beaconTone} ring={connectivityState === 'connected'} />
+              <span>{statusText}</span>
+            </NavLink>
+
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              aria-label="Open navigation menu"
+              className="inline-flex h-9 w-9 items-center justify-center border border-white/20 bg-kavach-obsidian text-kavach-text hover:border-kavach-emerald lg:hidden"
+            >
+              <Menu className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Mobile slide-over drawer (mounted only when open to avoid duplicate landmarks) */}
       {mobileMenuOpen ? (
         <>
           <div
-            className="fixed inset-0 z-30 bg-black/70 lg:hidden"
+            className="fixed inset-0 z-40 bg-black/80 lg:hidden"
             onClick={() => setMobileMenuOpen(false)}
             aria-hidden="true"
           />
           <aside
             aria-label="Mobile navigation"
-            className="fixed inset-y-0 left-0 z-40 w-72 border-r border-kavach-border bg-kavach-panel lg:hidden"
+            className="fixed inset-y-0 right-0 z-50 flex w-72 flex-col justify-between border-l border-white/20 bg-kavach-obsidian p-6 lg:hidden"
           >
-            {sidebarContent}
+            <div>
+              <div className="flex items-center justify-between border-b border-white/15 pb-4">
+                <span className="font-display text-xs font-semibold tracking-[0.18em] text-kavach-text">
+                  NAVIGATION
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setMobileMenuOpen(false)}
+                  aria-label="Close navigation menu"
+                  className="inline-flex h-8 w-8 items-center justify-center border border-white/20 text-kavach-text"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <nav aria-label="Mobile primary links" className="mt-6 flex flex-col divide-y divide-white/10">
+                {NAV_ITEMS.map(({ to, label, end }) => (
+                  <NavLink
+                    key={to}
+                    to={to}
+                    end={end}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={({ isActive }) =>
+                      `flex items-center justify-between py-3.5 text-sm font-medium ${
+                        isActive ? 'text-kavach-emerald' : 'text-kavach-muted hover:text-kavach-text'
+                      }`
+                    }
+                  >
+                    {({ isActive }) => (
+                      <>
+                        <span>{label}</span>
+                        {isActive ? <PulseBeacon tone="emerald" ring /> : null}
+                      </>
+                    )}
+                  </NavLink>
+                ))}
+              </nav>
+            </div>
+
+            <div className="space-y-3 border-t border-white/15 pt-4">
+              <div className="flex items-center gap-2 text-xs text-kavach-text">
+                <PulseBeacon tone={beaconTone} ring={connectivityState === 'connected'} />
+                <span>{statusText}</span>
+              </div>
+              <p className="flex items-start gap-2 text-[11px] leading-relaxed text-kavach-emerald">
+                <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>We never ask for your OTP, UPI PIN, or password.</span>
+              </p>
+            </div>
           </aside>
         </>
       ) : null}
 
-      <div className="mx-auto flex min-h-screen max-w-7xl">
-        {/* Desktop sidebar */}
-        <aside className="hidden w-64 shrink-0 border-r border-kavach-border bg-kavach-panel/90 lg:block">
-          <div className="sticky top-0 h-screen">{sidebarContent}</div>
-        </aside>
+      {/* Main content container */}
+      <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
+        {children}
+      </main>
 
-        <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b border-kavach-border bg-kavach-bg/90 px-4 backdrop-blur sm:px-6 lg:px-8">
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => setMobileMenuOpen(true)}
-                className="rounded-lg border border-kavach-border bg-kavach-panel p-2 text-slate-200 hover:border-kavach-emerald/40 lg:hidden"
-                aria-label="Open navigation menu"
-              >
-                <Menu className="h-4 w-4" />
-              </button>
-              <span className="inline-flex items-center rounded-md border border-slate-700 bg-kavach-panel px-2.5 py-1 text-xs font-medium text-kavach-muted">
-                Mission 01 · Active Development
-              </span>
-            </div>
+      {/* Architectural footer with safety guarantee */}
+      <footer className="border-t border-white/15 bg-kavach-obsidian">
+        <div className="mx-auto flex max-w-[1440px] flex-col gap-4 px-4 py-6 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-10">
+          <div className="flex items-center gap-2.5 text-xs text-kavach-emerald">
+            <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>We never ask for your OTP, UPI PIN, or password.</span>
+          </div>
 
-            <div className="flex items-center gap-2 rounded-full border border-kavach-border bg-kavach-panel px-3 py-1.5 text-xs font-medium text-slate-200">
-              <StatusDot state={connectivityState} />
-              <span>{headerStatusText}</span>
-            </div>
-          </header>
-
-          <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">{children}</main>
-
-          <footer className="border-t border-kavach-border px-4 py-4 text-xs text-slate-500 sm:px-6 lg:px-8">
-            <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-              <span>SIGNALKAVACH — Stop the scam before the money moves.</span>
-              <span>NIRMAAN 2027 · GHRCEM Pune · Foundation Build</span>
-            </div>
-          </footer>
+          <div className="flex flex-col gap-1 text-[11px] tracking-[0.06em] text-kavach-muted md:flex-row md:items-center md:gap-4">
+            <span>SIGNALKAVACH — Stop the scam before the money moves.</span>
+            <span className="hidden text-white/25 md:inline" aria-hidden="true">
+              /
+            </span>
+            <span className="uppercase">NIRMAAN 2027 · GHRCEM Pune</span>
+          </div>
         </div>
-      </div>
+      </footer>
     </div>
   );
 }

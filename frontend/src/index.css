@@ -10,24 +10,70 @@
 
   body {
     background-color: #080b12;
-    color: #f1f5f9;
+    color: #f8fafc;
     min-height: 100vh;
+    overflow-x: hidden;
   }
 
   :focus-visible {
-    outline: 2px solid #10b981;
+    outline: 1px solid #10b981;
     outline-offset: 2px;
   }
 }
 
-.soc-grid-bg {
+.kavach-atmosphere {
+  background-color: #080b12;
   background-image:
-    linear-gradient(to right, rgba(148, 163, 184, 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
-  background-size: 32px 32px;
+    radial-gradient(ellipse 80% 45% at 50% -10%, rgba(16, 185, 129, 0.08), transparent 65%),
+    linear-gradient(to bottom, #05070b 0%, #080b12 42%, #05070b 100%);
+}
+
+.kavach-hairline-grid {
+  border-color: rgba(248, 250, 252, 0.16);
+}
+
+.kavach-nav-scrim {
+  background: linear-gradient(to bottom, rgba(5, 7, 11, 0.96) 0%, rgba(5, 7, 11, 0.88) 100%);
+}
+
+.kavach-hero-vignette {
+  background-image:
+    radial-gradient(ellipse 75% 75% at 85% 20%, rgba(16, 185, 129, 0.09), transparent 60%),
+    radial-gradient(ellipse 60% 60% at 10% 100%, rgba(239, 68, 68, 0.05), transparent 60%),
+    linear-gradient(to right, rgba(248, 250, 252, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(248, 250, 252, 0.03) 1px, transparent 1px);
+  background-size: auto, auto, 48px 48px, 48px 48px;
+}
+
+@keyframes kavach-ring {
+  0% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(2.8);
+    opacity: 0;
+  }
+}
+
+.kavach-pulse-ring {
+  animation: kavach-ring 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.kavach-btn-primary {
+  @apply inline-flex items-center justify-center gap-2 border border-kavach-text bg-kavach-text px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-kavach-obsidian transition-colors hover:border-kavach-emerald hover:bg-kavach-emerald hover:text-kavach-obsidian disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+.kavach-btn-secondary {
+  @apply inline-flex items-center justify-center gap-2 border border-white/25 bg-kavach-obsidian px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-kavach-text transition-colors hover:border-kavach-text hover:bg-kavach-panel disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+.kavach-btn-danger {
+  @apply inline-flex items-center justify-center gap-2 border border-kavach-danger bg-kavach-danger px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-white transition-colors hover:bg-red-600 disabled:cursor-not-allowed disabled:opacity-50;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .kavach-pulse-ring,
   *,
   *::before,
   *::after {

@@ -1,0 +1,64 @@
+# SIGNALKAVACH — Mission Control Tracker
+
+**Programme:** 12-Mission Full-Stack Product Engineering Programme  
+**Competition:** NIRMAAN 2027, G.H. Raisoni College of Engineering and Management, Pune  
+**Last Updated:** 2026-12-31
+
+Statuses: `NOT_STARTED` | `IN_PROGRESS` | `BLOCKED` | `VERIFICATION` | `COMPLETED`
+
+---
+
+## Mission Register
+
+| # | Mission Title | Status | Start Date | Completion Date | Commit Hash | Acceptance Verdict |
+| --- | --- | --- | --- | --- | --- | --- |
+| M01 | Foundation and Repository Initialization | `COMPLETED` | 2026-12-31 | 2026-12-31 | `942704bcc9b234957e24d1f09b633348d7c44699` | PASS |
+| M02 | Security Operations Centre Frontend (Combined UI Direction) | `COMPLETED` | 2026-12-31 | 2026-12-31 | (committed right after log update) | PASS |
+| M03 | Multi-Modal Threat Scanner | `IN_PROGRESS` | 2026-12-31 | — | — | PENDING |
+| M04 | Deterministic Security Detection Engine | `NOT_STARTED` | — | — | — | PENDING |
+| M05 | Explainable Risk Intelligence Engine | `NOT_STARTED` | — | — | — | PENDING |
+| M06 | Claude AI Explanation Integration | `NOT_STARTED` | — | — | — | PENDING |
+| M07 | Payment Protection Simulation | `NOT_STARTED` | — | — | — | PENDING |
+| M08 | Incident Management System | `NOT_STARTED` | — | — | — | PENDING |
+| M09 | Evidence Management and Report Generation | `NOT_STARTED` | — | — | — | PENDING |
+| M10 | Complete Product Integration | `NOT_STARTED` | — | — | — | PENDING |
+| M11 | Security, Reliability and Quality Audit | `NOT_STARTED` | — | — | — | PENDING |
+| M12 | Competition Release and Presentation | `NOT_STARTED` | — | — | — | PENDING |
+
+---
+
+## Detailed Mission Logs
+
+### M01 — Foundation and Repository Initialization (`COMPLETED`)
+- **Commit:** `942704bcc9b234957e24d1f09b633348d7c44699` (`chore: initialize signalkavach full-stack foundation`)
+- **Implemented:** React 18 + TypeScript (strict) + Vite + Tailwind CSS v3 + React Router v7 + TanStack Query v5 shell; FastAPI + Pydantic Settings v2 + SQLAlchemy 2.0 (lazy SQLite-first, PostgreSQL-ready) baseline; `GET /api/v1/health`; CORS restrictions & security headers; structured non-leaking errors; `.env.example`, `.gitignore`, PowerShell start scripts; `README.md`, `initial-architecture.md`, `security-baseline.md`, `ADR-001-technology-stack.md`.
+- **Tests Executed & Results:**
+  - Backend `pytest -v`: **9 passed, 1 warning** (Starlette deprecation warning for `httpx`).
+  - Frontend `vitest run`: **9 passed (2 test files)**, zero warnings.
+  - Frontend `tsc -b --noEmit`: exit `0`.
+  - Frontend `npm run build`: exit `0` (`dist/assets/index-Llky-A1J.js`, 252.11 kB gzip 79.27 kB).
+  - `npm audit`: `0 vulnerabilities`.
+  - Live API check: `GET http://127.0.0.1:8000/api/v1/health` returned `200` with `{"status":"healthy","service":"signalkavach-api","version":"0.1.0"}` and explicit CORS/security headers.
+  - Live browser check at `http://localhost:5173/`: Verified `Connected` state, `/status` payload view, zero console errors, mobile layout without horizontal overflow.
+- **Security Findings:** Fixed duplicate mobile sidebar landmark and upgraded `react-router-dom` v6 → v7.18.8, `vitest` → 5.1.2, `jsdom` → 31.3.0 to clear 7 initial npm audit advisories.
+- **Known Limitations:** Foundation only; no detection engine, DB schema, OCR, AI key, or auth yet.
+
+### M02 — Security Operations Centre Frontend (`COMPLETED`)
+- **UI Synthesis:** Combined `the-goonies.webflow.io` architectural aesthetic (obsidian `#05070B`/`#080B12`, zero-radius `1px` hairline matrix cells, oversized geometric display numerals, flat inverted buttons, centered top editorial nav with `6px` pulsing dot + expanding ring beacon) with the 7-page SignalKavach PDF reference (calm plain-language copy, all 7 screens, safety guarantee `"We never ask for your OTP, UPI PIN, or password."`, `1930` response checklist) and Master Prompt semantic accents (`#10B981`, `#F59E0B`, `#EF4444`).
+- **Implemented:** Shared UI primitives (`PulseBeacon`, `MetricCell`, `SectionHeader`, `StatusBadge`, `ToastProvider`, `EmptyState`), `Layout`, `HealthStatusCard`, `zod` dependency, and all 7 routes under `frontend/src/features/` (`DashboardPage`, `ScannerPage`, `AnalysisPage`, `PaymentProtectionPage`, `IncidentsPage`, `IncidentDetailPage`, `SettingsPage`). Synthetic preview data strictly tagged `isDemo: true` / `SAMPLE`.
+- **Tests Executed & Results:** `tsc -b --noEmit` exit `0`; `vitest run` **12 passed (2 test files)**; `vite build` exit `0` (`dist/assets/index-BLU2iZY7.js`, 378.01 kB gzip 114.40 kB); `npm audit` `0 vulnerabilities`.
+- **Visual Verification:** Inspected live via `vite preview` at `http://127.0.0.1:5173/` across `/`, `/protection`, `/check`, `/incidents` with zero console errors and honest offline `Disconnected` status; adjusted active nav dot offset to clear descenders and rebuilt cleanly.
+- **Known Limitations:** Preview data only for scans/incidents until M03–M09 backend APIs connect; Zod v4 produces two non-blocking Rollup comment warnings during Vite build.
+
+---
+
+## Environment Observations & Unresolved Issues
+
+| ID | Area | Observation | Impact | Status |
+| --- | --- | --- | --- | --- |
+| ENV-01 | Hardware | ~8 GB RAM (`1073 MB` free observed at M02 start) | Keep dependencies CPU-only and lightweight; avoid concurrent heavy servers | Active constraint |
+| ENV-02 | M06 Claude API | `ANTHROPIC_API_KEY` is currently unset | Live Claude API calls cannot be executed unless user supplies key; adapter will be tested via mocked HTTPX + real local fallback | Tracked for M06 |
+| ENV-03 | M03 OCR | `tesseract` binary is not installed on `PATH` | Screenshot OCR must fail gracefully with an honest `unavailable` status unless Tesseract is installed | Tracked for M03 |
+| GIT-01 | Git Identity | `user.name`/`user.email` unset globally/locally | Using per-command `-c` with authenticated GitHub noreply identity (`SymbioteX01`) unless user configures preference | Open (low) |
+| GIT-02 | Home Directory | Pre-existing empty `.git` exists at `C:/Users/Admin/.git` | Untouched; repository is strictly scoped to `c:/Users/Admin/Desktop/SIGNALKAVACH` | Informational |
+| DEP-01 | Backend Test Warning | Starlette 1.11 warns `httpx` deprecated in favor of `httpx2` | Non-blocking warning in pytest | Open (low) |
