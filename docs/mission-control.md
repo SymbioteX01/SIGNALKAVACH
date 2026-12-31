@@ -17,9 +17,9 @@ Statuses: `NOT_STARTED` | `IN_PROGRESS` | `BLOCKED` | `VERIFICATION` | `COMPLETE
 | M03 | Multi-Modal Threat Scanner | `COMPLETED` | 2026-12-31 | 2026-12-31 | `b03cc8e` | PASS |
 | M04 | Deterministic Security Detection Engine | `COMPLETED` | 2026-12-31 | 2026-12-31 | `a40366f` | PASS |
 | M05 | Explainable Risk Intelligence Engine | `COMPLETED` | 2026-12-31 | 2026-12-31 | `b63b708` | PASS |
-| M06 | Claude AI Explanation Integration | `COMPLETED` | 2026-12-31 | 2026-12-31 | (committed next) | PASS |
-| M07 | Payment Protection Simulation | `IN_PROGRESS` | 2026-12-31 | — | — | PENDING |
-| M08 | Incident Management System | `NOT_STARTED` | — | — | — | PENDING |
+| M06 | Claude AI Explanation Integration | `COMPLETED` | 2026-12-31 | 2026-12-31 | `4f1e383` | PASS |
+| M07 | Payment Protection Simulation | `COMPLETED` | 2026-12-31 | 2026-12-31 | (committed next) | PASS |
+| M08 | Incident Management System | `IN_PROGRESS` | 2026-12-31 | — | — | PENDING |
 | M09 | Evidence Management and Report Generation | `NOT_STARTED` | — | — | — | PENDING |
 | M10 | Complete Product Integration | `NOT_STARTED` | — | — | — | PENDING |
 | M11 | Security, Reliability and Quality Audit | `NOT_STARTED` | — | — | — | PENDING |
@@ -67,6 +67,10 @@ Statuses: `NOT_STARTED` | `IN_PROGRESS` | `BLOCKED` | `VERIFICATION` | `COMPLETE
 - **Implemented:** `backend/app/engines/explainability/service.py` using `httpx` directly against Anthropic Messages API with strict Pydantic schema validation (`AIExplanationContent`), PII/numeric redaction (`sanitize_evidence_snippet`), `<untrusted_evidence>` prompt-injection isolation, zero score-mutation authority, explicit `provider` / `ai_status` honesty, and deterministic local fallback.
 - **Tests Executed & Results:** `pytest -v`: **36 passed, 1 warning in 0.97s** (unconfigured fallback, PII sanitization, mocked valid Claude response, malformed JSON fallback, timeout & HTTP 503 fallback).
 - **Known Limitations:** Live Anthropic API call was not executed because `ANTHROPIC_API_KEY` is unset locally (ENV-02).
+
+### M07 — Payment Protection Simulation (`COMPLETED`)
+- **Implemented:** Wired `POST /api/v1/scans/{text,url,qr,image}` through the full M03→M04→M05→M06 pipeline (`FullScanAnalysis`); extended `apiClient.ts` with `apiPostJson`/`apiPatchJson`/`apiPostForm`; added typed `kavachApi.ts` and `types/api.ts`; upgraded `PaymentProtectionPage.tsx` with 3 demo scenarios, optional `Run live analysis` trigger against FastAPI, Cancel/Continue demo states, and explicit simulation-only disclaimer. Installed `alembic`, `reportlab`, and `ruff` ahead of M08–M11.
+- **Tests Executed & Results:** Backend `pytest -v`: **36 passed, 1 warning in 0.93s**. Frontend `tsc -b --noEmit`: exit `0`; `vitest run`: **12 passed (2 test files)**.
 
 ---
 

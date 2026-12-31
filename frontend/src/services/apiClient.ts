@@ -21,7 +21,7 @@ export interface ApiResponse<TData> {
   url: string;
 }
 
-export interface ApiGetOptions {
+export interface ApiRequestOptions {
   timeoutMs?: number;
   signal?: AbortSignal;
 }
@@ -30,10 +30,22 @@ function getNowMs(): number {
   return typeof performance !== 'undefined' ? performance.now() : Date.now();
 }
 
-export async function apiGet<TData>(
+function extractErrorMessage(body: unknown, status: number): string {
+  if (typeof body === 'object' && body !== null && 'error' in body) {
+    const errObj = (body as { error?: { message?: unknown } }).error;
+    if (errObj && typeof errObj.message === 'string' && errObj.message.trim()) {
+      return errObj.message;
+    }
+  }
+  return `Backend responded with HTTP ${status}.`;
+}
+
+async function executeRequest<TData>(
+  method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
   path: string,
   validate: (raw: unknown) => raw is TData,
-  options: ApiGetOptions = {},
+  init: { body?: BodyInit; headers?: Record<string, string> },
+  options: ApiRequestOptions = {},
 ): Promise<ApiResponse<TData>> {
   const env = getAppEnv();
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
@@ -61,21 +73,25 @@ export async function apiGet<TData>(
 
   try {
     const response = await fetch(url, {
-      method: 'GET',
+      method,
       headers: {
         Accept: 'application/json',
+        ...init.headers,
       },
+      body: init.body,
       signal: controller.signal,
     });
 
     const latencyMs = Math.max(0, Math.round(getNowMs() - startedAt));
 
     if (!response.ok) {
-      throw new ApiClientError(
-        'http',
-        `Backend responded with HTTP ${response.status}.`,
-        response.status,
-      );
+      let errBody: unknown = null;
+      try {
+        errBody = await response.json();
+      } catch {
+        errBody = null;
+      }
+      throw new ApiClientError('http', extractErrorMessage(errBody, response.status), response.status);
     }
 
     let rawJson: unknown;
@@ -92,7 +108,7 @@ export async function apiGet<TData>(
     if (!validate(rawJson)) {
       throw new ApiClientError(
         'invalid_response',
-        'Backend health response did not match the expected contract.',
+        'Backend response did not match the expected contract.',
         response.status,
       );
     }
@@ -108,10 +124,7 @@ export async function apiGet<TData>(
       throw error;
     }
     if (timedOut) {
-      throw new ApiClientError(
-        'timeout',
-        `Backend did not respond within ${timeoutMs} ms.`,
-      );
+      throw new ApiClientError('timeout', `Backend did not respond within ${timeoutMs} ms.`);
     }
     throw new ApiClientError(
       'network',
@@ -123,4 +136,57 @@ export async function apiGet<TData>(
       options.signal.removeEventListener('abort', forwardAbort);
     }
   }
+}
+
+export async function apiGet<TData>(
+  path: string,
+  validate: (raw: unknown) => raw is TData,
+  options: ApiRequestOptions = {},
+): Promise<ApiResponse<TData>> {
+  return executeRequest('GET', path, validate, {}, options);
+}
+
+export async function apiPostJson<TData>(
+  path: string,
+  payload: unknown,
+  validate: (raw: unknown) => raw is TData,
+  options: ApiRequestOptions = {},
+): Promise<ApiResponse<TData>> {
+  return executeRequest(
+    'POST',
+    path,
+    validate,
+    {
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    },
+    options,
+  );
+}
+
+export async function apiPatchJson<TData>(
+  path: string,
+  payload: unknown,
+  validate: (raw: unknown) => raw is TData,
+  options: ApiRequestOptions = {},
+): Promise<ApiResponse<TData>> {
+  return executeRequest(
+    'PATCH',
+    path,
+    validate,
+    {
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    },
+    options,
+  );
+}
+
+export async function apiPostForm<TData>(
+  path: string,
+  formData: FormData,
+  validate: (raw: unknown) => raw is TData,
+  options: ApiRequestOptions = {},
+): Promise<ApiResponse<TData>> {
+  return executeRequest('POST', path, validate, { body: formData }, options);
 }

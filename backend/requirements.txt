@@ -1,12 +1,15 @@
-# Verified direct dependencies through Mission 03 (Python 3.12, Windows 11).
+# Verified direct dependencies through Mission 09 / 11 (Python 3.12, Windows 11).
 fastapi==0.170.8
 uvicorn==0.58.0
 pydantic==2.14.4
 pydantic-settings==2.16.4
 SQLAlchemy==2.1.10
+alembic==1.20.1
 python-multipart==0.0.37
 opencv-python-headless==5.1.0.95
 Pillow==13.0.0
+reportlab==5.2.0
 pytest==8.4.2
 httpx==0.29.0
+ruff==0.17.8
 qrcode==8.3.1
