@@ -19,9 +19,9 @@ Statuses: `NOT_STARTED` | `IN_PROGRESS` | `BLOCKED` | `VERIFICATION` | `COMPLETE
 | M05 | Explainable Risk Intelligence Engine | `COMPLETED` | 2026-12-31 | 2026-12-31 | `b63b708` | PASS |
 | M06 | Claude AI Explanation Integration | `COMPLETED` | 2026-12-31 | 2026-12-31 | `4f1e383` | PASS |
 | M07 | Payment Protection Simulation | `COMPLETED` | 2026-12-31 | 2026-12-31 | `8a53afc` | PASS |
-| M08 | Incident Management System | `COMPLETED` | 2026-12-31 | 2026-12-31 | (committed next) | PASS |
-| M09 | Evidence Management and Report Generation | `IN_PROGRESS` | 2026-12-31 | — | — | PENDING |
-| M10 | Complete Product Integration | `NOT_STARTED` | — | — | — | PENDING |
+| M08 | Incident Management System | `COMPLETED` | 2026-12-31 | 2026-12-31 | `5b5d548` | PASS |
+| M09 | Evidence Management and Report Generation | `COMPLETED` | 2026-12-31 | 2026-12-31 | (committed next) | PASS |
+| M10 | Complete Product Integration | `IN_PROGRESS` | 2026-12-31 | — | — | PENDING |
 | M11 | Security, Reliability and Quality Audit | `NOT_STARTED` | — | — | — | PENDING |
 | M12 | Competition Release and Presentation | `NOT_STARTED` | — | — | — | PENDING |
 
@@ -75,6 +75,10 @@ Statuses: `NOT_STARTED` | `IN_PROGRESS` | `BLOCKED` | `VERIFICATION` | `COMPLETE
 ### M08 — Incident Management System (`COMPLETED`)
 - **Implemented:** Full SQLAlchemy 2.0 relational schema (7 tables: `scans`, `scan_indicators`, `incidents`, `incident_events`, `evidence_files`, `risk_rules`, `audit_logs`) with SQLite `PRAGMA foreign_keys=ON`; Alembic config & migration `0001_initial_schema.py`; `risk_rules` seeding (`init_db.py`); persistence repository (`persistence.py`); scan persistence + `GET /api/v1/scans` & `/{id}`; `POST/GET/PATCH /api/v1/incidents`; `GET /api/v1/dashboard/summary`; isolated `StaticPool` in-memory test DB fixture.
 - **Tests Executed & Results:** `pytest -v`: **40 passed, 2 warnings in 5.98s** (including live `alembic upgrade head` against clean SQLite temp DB).
+
+### M09 — Evidence Management and Report Generation (`COMPLETED`)
+- **Implemented:** Safe evidence storage (`backend/app/services/evidence_service.py`) validating extensions/MIME/magic-bytes (PNG, JPEG, WebP, PDF, UTF-8 TXT), 5 MB cap, path-traversal stripping, random UUID exclusive creation (`xb`), and reproducible SHA-256 digests. Implemented ReportLab PDF generation (`GET /api/v1/incidents/{id}/report`) with XML-escaped dynamic fields, linked scan indicators, full SHA-256 inventory, timeline, `1930`/`cybercrime.gov.in` guidance, and honest integrity disclaimers. Added `backend/storage/` to `.gitignore`.
+- **Tests Executed & Results:** `pytest -v`: **43 passed, 2 warnings in 5.33s** (including XSS/XML-markup safe PDF rendering, reproducible SHA-256, spoofed PDF/EXE rejection, and 404 handling).
 
 ---
 
