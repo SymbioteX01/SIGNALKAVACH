@@ -14,9 +14,9 @@ Statuses: `NOT_STARTED` | `IN_PROGRESS` | `BLOCKED` | `VERIFICATION` | `COMPLETE
 | --- | --- | --- | --- | --- | --- | --- |
 | M01 | Foundation and Repository Initialization | `COMPLETED` | 2026-12-31 | 2026-12-31 | `942704bcc9b234957e24d1f09b633348d7c44699` | PASS |
 | M02 | Security Operations Centre Frontend (Combined UI Direction) | `COMPLETED` | 2026-12-31 | 2026-12-31 | `6dd5f21` | PASS |
-| M03 | Multi-Modal Threat Scanner | `COMPLETED` | 2026-12-31 | 2026-12-31 | (committed next) | PASS |
-| M04 | Deterministic Security Detection Engine | `IN_PROGRESS` | 2026-12-31 | — | — | PENDING |
-| M05 | Explainable Risk Intelligence Engine | `NOT_STARTED` | — | — | — | PENDING |
+| M03 | Multi-Modal Threat Scanner | `COMPLETED` | 2026-12-31 | 2026-12-31 | `b03cc8e` | PASS |
+| M04 | Deterministic Security Detection Engine | `COMPLETED` | 2026-12-31 | 2026-12-31 | (committed next) | PASS |
+| M05 | Explainable Risk Intelligence Engine | `IN_PROGRESS` | 2026-12-31 | — | — | PENDING |
 | M06 | Claude AI Explanation Integration | `NOT_STARTED` | — | — | — | PENDING |
 | M07 | Payment Protection Simulation | `NOT_STARTED` | — | — | — | PENDING |
 | M08 | Incident Management System | `NOT_STARTED` | — | — | — | PENDING |
@@ -54,6 +54,10 @@ Statuses: `NOT_STARTED` | `IN_PROGRESS` | `BLOCKED` | `VERIFICATION` | `COMPLETE
 - **Implemented:** `POST /api/v1/scans/text`, `/url`, `/qr`, `/image` (`app/api/v1/scans.py`), SSRF-safe lexical URL & UPI parser (`url_parser.py` — zero outbound fetches), zero-width Unicode normalization (`scanner_service.py`), upload hardening (5 MB cap, extension/MIME/magic-byte check, PIL decompression bomb guard, path traversal stripping, random UUID temp cleanup), real OpenCV QR decoding (`image_scanner.py`), and honest Tesseract availability probe. Installed `python-multipart`, `opencv-python-headless`, `Pillow`, `qrcode`. Expanded CORS methods for write routes; updated `errors.py` to pass safe explicit 400 validation messages.
 - **Tests Executed & Results:** `pytest -v`: **18 passed, 1 warning in 0.99s** (9 health + 9 scanner tests including real generated QR PNG decoding, spoofed signature rejection, oversized upload rejection, SSRF loopback/userinfo redaction, and OCR status honesty).
 - **Known Limitations:** Tesseract OCR binary is not installed on host, so screenshot uploads honestly return `ocr_status: "unavailable"`.
+
+### M04 — Deterministic Security Detection Engine (`COMPLETED`)
+- **Implemented:** Modular versioned rule registry (`RULE_ENGINE_VERSION = "1.0.0"`) under `app/engines/rules/` covering all 10 required categories (`otp_request`, `upi_pin_request`, `credential_harvesting`, `payment_manipulation`, `urgency_coercion`, `fake_account_suspension`, `suspicious_url`, `suspicious_qr_destination`, `impersonation`, `refund_reward_claim`) with negation guards against defensive advisory false positives ("never share your OTP", "do not enter your UPI PIN").
+- **Tests Executed & Results:** `pytest -v`: **26 passed, 1 warning in 0.88s**. Caught and fixed a lookback window bug in `_NEGATION_GUARD` via `test_false_positive_guard_ignores_defensive_otp_and_pin_advice`.
 
 ---
 
