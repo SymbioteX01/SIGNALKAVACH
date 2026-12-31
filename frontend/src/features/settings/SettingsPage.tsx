@@ -13,12 +13,13 @@ interface SettingsPageProps {
 const PREFS_STORAGE_KEY = 'signalkavach.preferences.v1';
 
 const SYSTEM_MODULES = [
-  { name: 'Detection rule engine', status: 'Pending M04' },
-  { name: 'Risk scoring engine', status: 'Pending M05' },
-  { name: 'QR decoding (OpenCV)', status: 'Pending M03' },
-  { name: 'Screenshot OCR (Tesseract)', status: 'Not installed on host' },
-  { name: 'AI explanation (Claude)', status: 'Optional · Pending M06' },
-  { name: 'Database persistence', status: 'SQLite-ready · M08' },
+  { name: 'Detection rule engine', status: 'Active · v1.0.0', tone: 'emerald' as const },
+  { name: 'Risk scoring engine', status: 'Active · v1.0.0', tone: 'emerald' as const },
+  { name: 'QR decoding (OpenCV)', status: 'Active', tone: 'emerald' as const },
+  { name: 'Screenshot OCR (Tesseract)', status: 'Optional · Graceful fallback', tone: 'amber' as const },
+  { name: 'AI explanation (Claude)', status: 'Optional · Local fallback', tone: 'amber' as const },
+  { name: 'Database persistence', status: 'SQLite + Alembic', tone: 'emerald' as const },
+  { name: 'PDF reporting (ReportLab)', status: 'Active', tone: 'emerald' as const },
 ] as const;
 
 function loadSavedPreference(field: 'language' | 'style', fallback: string): string {
@@ -54,7 +55,7 @@ export function SettingsPage({ health }: SettingsPageProps) {
         index="07"
         eyebrow="Settings & Health"
         title="Settings and system health"
-        subtitle="Local display preferences and honest runtime readiness across backend modules."
+        subtitle="Local display preferences and live readiness status across backend capabilities."
       />
 
       <HealthStatusCard health={health} endpointPath={env.healthEndpointPath} />
@@ -128,14 +129,13 @@ export function SettingsPage({ health }: SettingsPageProps) {
             {SYSTEM_MODULES.map((mod) => (
               <li key={mod.name} className="flex items-center justify-between gap-4 py-3 text-sm">
                 <span className="text-kavach-muted">{mod.name}</span>
-                <StatusBadge label={mod.status} tone="outline" />
+                <StatusBadge label={mod.status} tone={mod.tone} />
               </li>
             ))}
           </ul>
         </section>
       </div>
 
-      {/* Public API config + verified payload */}
       <section className="border border-white/15 bg-kavach-obsidian p-6">
         <h2 className="text-xs font-semibold uppercase tracking-[0.16em] text-kavach-text">
           Public Client API Configuration

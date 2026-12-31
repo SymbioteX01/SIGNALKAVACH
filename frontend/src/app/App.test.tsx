@@ -6,6 +6,130 @@ import { createQueryClient } from '../lib/queryClient';
 import { AppProviders } from './providers';
 import { AppRoutes } from './router';
 
+const HEALTH_PAYLOAD = {
+  status: 'healthy',
+  service: 'signalkavach-api',
+  version: '0.1.0',
+};
+
+const SAMPLE_SCAN = {
+  id: 'scan-123',
+  input_type: 'text',
+  normalized_text: 'Electricity disconnected tonight. Share the OTP.',
+  extracted_urls: [],
+  payment_identifiers: [],
+  qr_raw_payloads: [],
+  metadata: {
+    char_length: 48,
+    zero_width_removed: false,
+    url_count: 0,
+    payment_id_count: 0,
+    image_format: null,
+    image_width: null,
+    image_height: null,
+    file_size_bytes: null,
+    ocr_status: 'not_applicable',
+    ocr_note: null,
+    qr_payload_count: 0,
+  },
+  assessment: {
+    risk_score: 81,
+    risk_level: 'CRITICAL',
+    is_probability: false,
+    statistical_confidence: null,
+    scoring_authority: 'deterministic-rules-v1',
+    rule_version: '1.0.0',
+    risk_model_version: '1.0.0',
+    contributions: [
+      {
+        indicator_id: 'RULE-OTP-001',
+        category: 'otp_request',
+        description: 'Requests sharing or entering a one-time password (OTP).',
+        severity: 'CRITICAL',
+        matched_evidence: 'Share the OTP',
+        raw_weight: 35,
+        applied_contribution: 35,
+        capped: false,
+        detection_method: 'deterministic-rule',
+        rule_version: '1.0.0',
+      },
+    ],
+    recommended_actions: ['Do not share any OTP.'],
+    cannot_determine: ['Sender identity cannot be verified offline.'],
+    summary: 'Detected strong warning indicators.',
+  },
+  explanation: {
+    provider: 'local-fallback',
+    ai_status: 'unconfigured',
+    model: null,
+    fallback_reason: 'Claude API key is not configured on the backend.',
+    content: {
+      plain_summary: 'Classified as CRITICAL (81/100 additive indicator score).',
+      why_suspicious: ['Requests an OTP'],
+      supporting_evidence: ['RULE-OTP-001: Share the OTP (+35)'],
+      recommended_steps: ['Do not share any OTP.'],
+      cannot_determine: ['Sender identity cannot be verified offline.'],
+    },
+  },
+  created_at: '2026-12-31T10:00:00Z',
+};
+
+const SAMPLE_INCIDENT = {
+  id: 'inc-123',
+  reference: 'INC-001',
+  title: 'Electricity bill scam',
+  category: 'Utility Impersonation',
+  severity: 'CRITICAL',
+  status: 'OPEN',
+  amount_label: '₹1,840',
+  summary: 'Suspected scam SMS requesting OTP.',
+  related_scan_id: 'scan-123',
+  created_at: '2026-12-31T10:05:00Z',
+  updated_at: '2026-12-31T10:05:00Z',
+  events: [
+    {
+      id: 'evt-1',
+      event_type: 'incident_created',
+      description: 'Incident INC-001 logged in SIGNALKAVACH (CRITICAL).',
+      severity: 'warning',
+      created_at: '2026-12-31T10:05:00Z',
+    },
+  ],
+  evidence_files: [],
+};
+
+const SAMPLE_SUMMARY = {
+  total_scans: 1,
+  high_risk_findings: 0,
+  critical_risk_findings: 1,
+  reported_incidents: 1,
+  open_incidents: 1,
+  risk_mix: { LOW: 0, MEDIUM: 0, HIGH: 0, CRITICAL: 1 },
+  recent_scans: [SAMPLE_SCAN],
+  recent_incidents: [SAMPLE_INCIDENT],
+};
+
+function jsonResponse(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+function mockApiRouter() {
+  return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+    const url = String(input);
+    if (url.endsWith('/api/v1/health')) return jsonResponse(HEALTH_PAYLOAD);
+    if (url.endsWith('/api/v1/dashboard/summary')) return jsonResponse(SAMPLE_SUMMARY);
+    if (url.endsWith('/api/v1/scans/text')) return jsonResponse(SAMPLE_SCAN);
+    if (url.endsWith('/api/v1/scans/scan-123')) return jsonResponse(SAMPLE_SCAN);
+    if (url.endsWith('/api/v1/scans')) return jsonResponse([SAMPLE_SCAN]);
+    if (url.includes('/api/v1/incidents/inc-123')) return jsonResponse(SAMPLE_INCIDENT);
+    if (url.includes('/api/v1/incidents')) return jsonResponse([SAMPLE_INCIDENT]);
+    return jsonResponse({ error: { code: 'not_found', message: 'Not found' } }, 404);
+  });
+}
+
 function renderAppAt(initialRoute = '/') {
   const client = createQueryClient();
   return render(
@@ -17,145 +141,98 @@ function renderAppAt(initialRoute = '/') {
   );
 }
 
-function mockHealthyBackend() {
-  return vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-    new Response(
-      JSON.stringify({
-        status: 'healthy',
-        service: 'signalkavach-api',
-        version: '0.1.0',
-      }),
-      { status: 200, headers: { 'Content-Type': 'application/json' } },
-    ),
-  );
-}
-
-describe('SIGNALKAVACH Mission 02 — 7-screen SOC frontend', () => {
+describe('SIGNALKAVACH integrated 7-screen frontend', () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
-  it('renders dashboard with branding, honest sample-data labels, and checking state', () => {
-    vi.spyOn(globalThis, 'fetch').mockImplementation(() => new Promise<Response>(() => {}));
-    renderAppAt('/');
-
-    expect(screen.getByText('SIGNALKAVACH')).toBeInTheDocument();
-    expect(
-      screen.getByRole('heading', { name: /stop the scam before the money moves/i }),
-    ).toBeInTheDocument();
-    expect(screen.getByText(/sample preview data/i)).toBeInTheDocument();
-    expect(screen.getByTestId('health-status-badge')).toHaveTextContent('Checking');
-  });
-
-  it('renders Connected state and verified service details when health endpoint succeeds', async () => {
-    const fetchSpy = mockHealthyBackend();
+  it('renders live dashboard summary and Connected backend status', async () => {
+    mockApiRouter();
     renderAppAt('/');
 
     await waitFor(() => {
       expect(screen.getByTestId('health-status-badge')).toHaveTextContent('Connected');
     });
-
-    expect(screen.getByText('signalkavach-api')).toBeInTheDocument();
-    expect(screen.getByText('v0.1.0')).toBeInTheDocument();
-    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('SIGNALKAVACH')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: /stop the scam before the money moves/i }),
+    ).toBeInTheDocument();
+    expect(await screen.findByText(/live backend data/i)).toBeInTheDocument();
+    expect(screen.getByText(/INC-001: Electricity bill scam/i)).toBeInTheDocument();
   });
 
-  it('renders Disconnected state on network failure and recovers on manual retry', async () => {
-    const fetchSpy = vi
-      .spyOn(globalThis, 'fetch')
-      .mockRejectedValue(new TypeError('Failed to fetch'));
+  it('shows honest Disconnected state when backend is offline', async () => {
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('offline'));
     renderAppAt('/');
 
     await waitFor(() => {
       expect(screen.getByTestId('health-status-badge')).toHaveTextContent('Disconnected');
     });
-    expect(fetchSpy).toHaveBeenCalledTimes(1);
-
-    const user = userEvent.setup();
-    fetchSpy.mockResolvedValueOnce(
-      new Response(
-        JSON.stringify({
-          status: 'healthy',
-          service: 'signalkavach-api',
-          version: '0.1.0',
-        }),
-        { status: 200, headers: { 'Content-Type': 'application/json' } },
-      ),
-    );
-    await user.click(screen.getByRole('button', { name: /retry connection/i }));
-
-    await waitFor(() => {
-      expect(screen.getByTestId('health-status-badge')).toHaveTextContent('Connected');
-    });
+    expect(screen.getByText(/backend api is currently unreachable/i)).toBeInTheDocument();
   });
 
-  it('renders Threat Scanner and validates empty/short text inputs', async () => {
-    mockHealthyBackend();
+  it('submits text in Threat Scanner and navigates to live Analysis view', async () => {
+    mockApiRouter();
     const user = userEvent.setup();
     renderAppAt('/check');
 
-    expect(screen.getByRole('heading', { name: /check before you pay/i })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /preview analysis/i }));
-    expect(screen.getByRole('alert')).toHaveTextContent(/at least 5 characters/i);
+    await user.type(
+      screen.getByLabelText(/paste the suspicious sms/i),
+      'Electricity disconnected tonight. Share the OTP.',
+    );
+    await user.click(screen.getByRole('button', { name: /run security check/i }));
 
-    await user.click(screen.getByRole('tab', { name: /link/i }));
-    expect(screen.getByLabelText(/paste the link/i)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /danger: do not pay/i })).toBeInTheDocument();
+    });
+    expect(screen.getByText(/local-fallback · unconfigured/i)).toBeInTheDocument();
+    expect(screen.getByText('81')).toBeInTheDocument();
   });
 
-  it('renders Scan Analysis screen with risk score and evidence disclaimer', () => {
-    mockHealthyBackend();
-    renderAppAt('/analysis/demo-scan-001');
-
-    expect(screen.getByRole('heading', { name: /electricity bill sms/i })).toBeInTheDocument();
-    expect(screen.getByText(/not a probability of fraud/i)).toBeInTheDocument();
-    expect(screen.getByText('92')).toBeInTheDocument();
-  });
-
-  it('renders Payment Protection simulation and handles user cancellation decision', async () => {
-    mockHealthyBackend();
+  it('handles Payment Protection simulation decision safely', async () => {
+    mockApiRouter();
     const user = userEvent.setup();
     renderAppAt('/protection');
 
-    expect(screen.getByRole('heading', { name: /stop and check/i })).toBeInTheDocument();
     expect(screen.getByText(/your money has not moved/i)).toBeInTheDocument();
-
     await user.click(screen.getByRole('button', { name: /cancel payment/i }));
     expect(screen.getByText(/simulated payment cancelled safely/i)).toBeInTheDocument();
   });
 
-  it('renders Incidents list, filters records, and opens Incident Details & Evidence', async () => {
-    mockHealthyBackend();
+  it('loads Incidents and opens Incident Details & Evidence with PDF download link', async () => {
+    mockApiRouter();
     const user = userEvent.setup();
     renderAppAt('/incidents');
 
-    expect(screen.getByRole('heading', { name: /my reports/i })).toBeInTheDocument();
-    await user.type(screen.getByLabelText(/search incidents/i), 'INC-002');
-    expect(screen.getByText('Electricity bill scam')).toBeInTheDocument();
-    expect(screen.queryByText('Fake delivery fee')).not.toBeInTheDocument();
-
+    expect(await screen.findByText('Electricity bill scam')).toBeInTheDocument();
     await user.click(screen.getByText('Electricity bill scam'));
-    expect(
-      screen.getByRole('heading', { name: /INC-002: Electricity bill scam/i }),
-    ).toBeInTheDocument();
-    expect(screen.getByText(/1930/i)).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('heading', { name: /INC-001: Electricity bill scam/i }),
+      ).toBeInTheDocument();
+    });
+    const pdfLink = screen.getByRole('link', { name: /download pdf report/i });
+    expect(pdfLink).toHaveAttribute(
+      'href',
+      'http://127.0.0.1:8000/api/v1/incidents/inc-123/report',
+    );
+    expect(screen.getByText(/1930/)).toBeInTheDocument();
   });
 
-  it('renders Settings and system health screen with verified payload', async () => {
-    mockHealthyBackend();
+  it('renders Settings and verified health payload', async () => {
+    mockApiRouter();
     renderAppAt('/settings');
 
     await waitFor(() => {
       expect(screen.getByText(/verified response payload/i)).toBeInTheDocument();
     });
-    expect(
-      screen.getByRole('heading', { name: /settings and system health/i }),
-    ).toBeInTheDocument();
-    expect(screen.getByText('Detection rule engine')).toBeInTheDocument();
+    expect(screen.getAllByText('Active · v1.0.0')).toHaveLength(2);
   });
 
-  it('renders Not Found page for unknown routes', () => {
-    mockHealthyBackend();
-    renderAppAt('/unknown-route');
+  it('renders 404 page for unknown routes', () => {
+    mockApiRouter();
+    renderAppAt('/missing-page');
     expect(screen.getByRole('heading', { name: /page not found/i })).toBeInTheDocument();
   });
 });

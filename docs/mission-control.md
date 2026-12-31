@@ -20,9 +20,9 @@ Statuses: `NOT_STARTED` | `IN_PROGRESS` | `BLOCKED` | `VERIFICATION` | `COMPLETE
 | M06 | Claude AI Explanation Integration | `COMPLETED` | 2026-12-31 | 2026-12-31 | `4f1e383` | PASS |
 | M07 | Payment Protection Simulation | `COMPLETED` | 2026-12-31 | 2026-12-31 | `8a53afc` | PASS |
 | M08 | Incident Management System | `COMPLETED` | 2026-12-31 | 2026-12-31 | `5b5d548` | PASS |
-| M09 | Evidence Management and Report Generation | `COMPLETED` | 2026-12-31 | 2026-12-31 | (committed next) | PASS |
-| M10 | Complete Product Integration | `IN_PROGRESS` | 2026-12-31 | — | — | PENDING |
-| M11 | Security, Reliability and Quality Audit | `NOT_STARTED` | — | — | — | PENDING |
+| M09 | Evidence Management and Report Generation | `COMPLETED` | 2026-12-31 | 2026-12-31 | `1f65750` | PASS |
+| M10 | Complete Product Integration | `COMPLETED` | 2026-12-31 | 2026-12-31 | (committed next) | PASS |
+| M11 | Security, Reliability and Quality Audit | `IN_PROGRESS` | 2026-12-31 | — | — | PENDING |
 | M12 | Competition Release and Presentation | `NOT_STARTED` | — | — | — | PENDING |
 
 ---
@@ -79,6 +79,10 @@ Statuses: `NOT_STARTED` | `IN_PROGRESS` | `BLOCKED` | `VERIFICATION` | `COMPLETE
 ### M09 — Evidence Management and Report Generation (`COMPLETED`)
 - **Implemented:** Safe evidence storage (`backend/app/services/evidence_service.py`) validating extensions/MIME/magic-bytes (PNG, JPEG, WebP, PDF, UTF-8 TXT), 5 MB cap, path-traversal stripping, random UUID exclusive creation (`xb`), and reproducible SHA-256 digests. Implemented ReportLab PDF generation (`GET /api/v1/incidents/{id}/report`) with XML-escaped dynamic fields, linked scan indicators, full SHA-256 inventory, timeline, `1930`/`cybercrime.gov.in` guidance, and honest integrity disclaimers. Added `backend/storage/` to `.gitignore`.
 - **Tests Executed & Results:** `pytest -v`: **43 passed, 2 warnings in 5.33s** (including XSS/XML-markup safe PDF rendering, reproducible SHA-256, spoofed PDF/EXE rejection, and 404 handling).
+
+### M10 — Complete Product Integration (`COMPLETED`)
+- **Implemented:** Wired all 7 frontend screens to live FastAPI + SQLite APIs (`DashboardPage` ← `dashboard/summary`, `ScannerPage` → `scans/{text,url,qr,image}`, `AnalysisPage` ← `scans/{id}` with honest `provider`/`ai_status` badge & `"Report this"` prefill, `PaymentProtectionPage` ← router-state or live analysis or demo scenarios, `IncidentsPage` ↔ `incidents` search/filter/create, `IncidentDetailPage` ↔ status updates + SHA-256 evidence upload + ReportLab PDF link, `SettingsPage` accurate live module statuses). Removed unused preview mock arrays from `demoData.ts` (retaining only simulation-only `DEMO_PAYMENT_SCENARIOS`).
+- **Tests Executed & Results:** Backend `pytest -v`: **44 passed, 2 warnings in 6.21s** (including full `test_e2e_workflow.py` Detect→Explain→Incident→Evidence→PDF→Dashboard journey). Frontend `tsc -b --noEmit`: exit `0`; `vitest run`: **10 passed (2 test files)**; `vite build`: exit `0` (`dist/assets/index-bZ7NtqXs.js`, 385.35 kB gzip 115.79 kB).
 
 ---
 

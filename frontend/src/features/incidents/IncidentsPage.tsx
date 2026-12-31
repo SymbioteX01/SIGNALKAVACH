@@ -1,18 +1,19 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Search } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { SectionHeader } from '../../components/ui/SectionHeader';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { useToast } from '../../components/ui/ToastProvider';
-import { DEMO_INCIDENTS } from '../../lib/demoData';
-import type { IncidentRecordPreview, IncidentStatus } from '../../types/models';
+import { createIncident, fetchIncidents } from '../../services/kavachApi';
+import type { IncidentStatus, RiskLevel } from '../../types/models';
 
 const createIncidentSchema = z.object({
-  title: z.string().trim().min(4, 'Title must be at least 4 characters.').max(120),
-  category: z.string().trim().min(2, 'Category is required.').max(60),
-  summary: z.string().trim().min(10, 'Provide a brief description (10+ characters).').max(1000),
+  title: z.string().trim().min(4, 'Title must be at least 4 characters.').max(160),
+  category: z.string().trim().min(2, 'Category is required.').max(80),
+  summary: z.string().trim().min(10, 'Provide a brief description (10+ characters).').max(2000),
 });
 
 const STATUS_OPTIONS: Array<'ALL' | IncidentStatus> = [
@@ -23,6 +24,15 @@ const STATUS_OPTIONS: Array<'ALL' | IncidentStatus> = [
   'RESOLVED',
   'CLOSED',
 ];
+
+interface LocationPrefill {
+  prefillIncident?: {
+    title: string;
+    severity: RiskLevel;
+    summary: string;
+    related_scan_id: string | null;
+  };
+}
 
 function badgeToneForStatus(status: IncidentStatus) {
   switch (status) {
@@ -38,34 +48,34 @@ function badgeToneForStatus(status: IncidentStatus) {
 }
 
 export function IncidentsPage() {
-  const [incidents, setIncidents] = useState<IncidentRecordPreview[]>(DEMO_INCIDENTS);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { notify } = useToast();
+  const prefill = (location.state as LocationPrefill | null)?.prefillIncident;
+
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'ALL' | IncidentStatus>('ALL');
-  const [showForm, setShowForm] = useState(false);
-  const [title, setTitle] = useState('');
-  const [category, setCategory] = useState('Utility Impersonation');
-  const [summary, setSummary] = useState('');
+  const [showForm, setShowForm] = useState(Boolean(prefill));
+  const [title, setTitle] = useState(prefill?.title ?? '');
+  const [category, setCategory] = useState('Suspicious Payment Request');
+  const [severity, setSeverity] = useState<RiskLevel>(prefill?.severity ?? 'HIGH');
+  const [amountLabel, setAmountLabel] = useState('');
+  const [summary, setSummary] = useState(prefill?.summary ?? '');
+  const [relatedScanId] = useState<string | null>(prefill?.related_scan_id ?? null);
   const [formError, setFormError] = useState<string | null>(null);
-  const { notify } = useToast();
+  const [submitting, setSubmitting] = useState(false);
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return incidents.filter((item) => {
-      if (statusFilter !== 'ALL' && item.status !== statusFilter) {
-        return false;
-      }
-      if (!q) {
-        return true;
-      }
-      return (
-        item.reference.toLowerCase().includes(q) ||
-        item.title.toLowerCase().includes(q) ||
-        item.category.toLowerCase().includes(q)
-      );
-    });
-  }, [incidents, query, statusFilter]);
+  const incidentsQuery = useQuery({
+    queryKey: ['incidents', statusFilter, query],
+    queryFn: () => fetchIncidents({ status: statusFilter, q: query }),
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
 
-  function handleCreate(event: FormEvent<HTMLFormElement>) {
+  const incidents = incidentsQuery.data ?? [];
+
+  async function handleCreate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFormError(null);
     const parsed = createIncidentSchema.safeParse({ title, category, summary });
@@ -74,34 +84,25 @@ export function IncidentsPage() {
       return;
     }
 
-    const nextNum = String(incidents.length).padStart(3, '0');
-    const created: IncidentRecordPreview = {
-      id: `local-inc-${nextNum}`,
-      reference: `INC-${nextNum}`,
-      title: parsed.data.title,
-      category: parsed.data.category,
-      severity: 'HIGH',
-      status: 'OPEN',
-      summary: parsed.data.summary,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      timeline: [
-        {
-          id: `evt-${Date.now()}`,
-          label: 'Local preview report created (database persistence in M08)',
-          timestamp: new Date().toLocaleString(),
-          severity: 'normal',
-        },
-      ],
-      evidence: [],
-      isDemo: true,
-    };
-
-    setIncidents((prev) => [created, ...prev]);
-    setTitle('');
-    setSummary('');
-    setShowForm(false);
-    notify(`${created.reference} added to local preview list (not persisted yet).`, 'amber');
+    setSubmitting(true);
+    try {
+      const created = await createIncident({
+        title: parsed.data.title,
+        category: parsed.data.category,
+        severity,
+        summary: parsed.data.summary,
+        amount_label: amountLabel.trim() || undefined,
+        related_scan_id: relatedScanId,
+      });
+      void queryClient.invalidateQueries({ queryKey: ['incidents'] });
+      void queryClient.invalidateQueries({ queryKey: ['dashboard', 'summary'] });
+      notify(`${created.reference} saved to SQLite database.`, 'emerald');
+      navigate(`/incidents/${created.id}`);
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : 'Unable to save incident.');
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -110,7 +111,7 @@ export function IncidentsPage() {
         index="05"
         eyebrow="Incident Management"
         title="My reports"
-        subtitle="Reports stored locally in preview mode until Mission 08 database persistence. Nothing is filed with the police automatically."
+        subtitle="Stored locally in SIGNALKAVACH under the local demo profile. Nothing is filed with the police automatically."
         action={
           <button
             type="button"
@@ -125,15 +126,15 @@ export function IncidentsPage() {
 
       {showForm ? (
         <form
-          onSubmit={handleCreate}
+          onSubmit={(e) => void handleCreate(e)}
           className="space-y-4 border border-kavach-emerald/40 bg-kavach-obsidian p-6"
           noValidate
         >
           <div className="flex items-center justify-between">
             <h2 className="text-xs font-semibold uppercase tracking-[0.16em] text-kavach-emerald">
-              New Fraud Report (Local Preview)
+              New Fraud Report
             </h2>
-            <StatusBadge label="Not sent to police" tone="outline" />
+            <StatusBadge label="Not filed automatically" tone="outline" />
           </div>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -146,7 +147,7 @@ export function IncidentsPage() {
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g. Fake KYC suspension SMS"
+                placeholder="e.g. Fake electricity bill SMS"
                 className="mt-1.5 w-full border border-white/20 bg-kavach-bg px-3 py-2 text-sm text-kavach-text focus:border-kavach-emerald focus:outline-none"
               />
             </div>
@@ -159,6 +160,35 @@ export function IncidentsPage() {
                 type="text"
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
+                className="mt-1.5 w-full border border-white/20 bg-kavach-bg px-3 py-2 text-sm text-kavach-text focus:border-kavach-emerald focus:outline-none"
+              />
+            </div>
+            <div>
+              <label htmlFor="inc-severity" className="block text-xs text-kavach-muted">
+                Severity
+              </label>
+              <select
+                id="inc-severity"
+                value={severity}
+                onChange={(e) => setSeverity(e.target.value as RiskLevel)}
+                className="mt-1.5 w-full border border-white/20 bg-kavach-bg px-3 py-2 text-sm text-kavach-text focus:border-kavach-emerald focus:outline-none"
+              >
+                <option value="LOW">LOW</option>
+                <option value="MEDIUM">MEDIUM</option>
+                <option value="HIGH">HIGH</option>
+                <option value="CRITICAL">CRITICAL</option>
+              </select>
+            </div>
+            <div>
+              <label htmlFor="inc-amount" className="block text-xs text-kavach-muted">
+                Amount involved (optional)
+              </label>
+              <input
+                id="inc-amount"
+                type="text"
+                value={amountLabel}
+                onChange={(e) => setAmountLabel(e.target.value)}
+                placeholder="e.g. ₹1,840"
                 className="mt-1.5 w-full border border-white/20 bg-kavach-bg px-3 py-2 text-sm text-kavach-text focus:border-kavach-emerald focus:outline-none"
               />
             </div>
@@ -188,16 +218,16 @@ export function IncidentsPage() {
             <button type="button" onClick={() => setShowForm(false)} className="kavach-btn-secondary">
               Cancel
             </button>
-            <button type="submit" className="kavach-btn-primary">
-              Save preview report
+            <button type="submit" disabled={submitting} className="kavach-btn-primary">
+              {submitting ? 'Saving...' : 'Save incident report'}
             </button>
           </div>
         </form>
       ) : null}
 
-      {/* Search & filter bar */}
+      {/* Search & filter */}
       <div className="flex flex-col gap-3 border border-white/15 bg-kavach-obsidian p-4 md:flex-row md:items-center md:justify-between">
-        <div className="relative flex-1 max-w-md">
+        <div className="relative max-w-md flex-1">
           <Search
             className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-kavach-muted"
             aria-hidden="true"
@@ -230,15 +260,23 @@ export function IncidentsPage() {
         </div>
       </div>
 
-      {/* Incident register */}
-      {filtered.length === 0 ? (
+      {incidentsQuery.isError ? (
         <EmptyState
-          title="No matching reports"
-          description="Try clearing the search query or status filter."
+          title="Unable to load incidents"
+          description="Confirm FastAPI is running and reachable."
+        />
+      ) : incidentsQuery.isPending ? (
+        <div className="border border-white/15 bg-kavach-obsidian p-8 text-center text-xs text-kavach-muted">
+          Loading incidents...
+        </div>
+      ) : incidents.length === 0 ? (
+        <EmptyState
+          title="No incident reports found"
+          description="Create a fraud report above or adjust your search/status filter."
         />
       ) : (
         <div className="divide-y divide-white/15 border border-white/15 bg-kavach-obsidian">
-          {filtered.map((item) => (
+          {incidents.map((item) => (
             <Link
               key={item.id}
               to={`/incidents/${item.id}`}
@@ -248,16 +286,18 @@ export function IncidentsPage() {
                 <div className="flex items-center gap-3">
                   <span className="font-mono text-xs text-kavach-emerald">{item.reference}</span>
                   <span className="text-sm font-medium text-kavach-text">{item.title}</span>
-                  {item.isDemo ? <StatusBadge label="Sample" tone="outline" /> : null}
                 </div>
                 <p className="mt-1 text-xs text-kavach-muted">
                   {item.category}
-                  {item.amountLabel ? ` · ${item.amountLabel}` : ''}
+                  {item.amount_label ? ` · ${item.amount_label}` : ''}
                 </p>
               </div>
 
               <div className="flex items-center gap-3">
-                <StatusBadge label={item.severity} tone={item.severity === 'CRITICAL' || item.severity === 'HIGH' ? 'danger' : 'outline'} />
+                <StatusBadge
+                  label={item.severity}
+                  tone={item.severity === 'CRITICAL' || item.severity === 'HIGH' ? 'danger' : 'outline'}
+                />
                 <StatusBadge
                   label={item.status.replace('_', ' ')}
                   tone={badgeToneForStatus(item.status)}

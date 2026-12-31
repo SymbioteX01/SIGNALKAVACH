@@ -1,16 +1,31 @@
 import { useState, type FormEvent } from 'react';
-import { ArrowRight, Link2, Lock, MessageSquareWarning, QrCode, Upload } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  ArrowRight,
+  Link2,
+  Loader2,
+  Lock,
+  MessageSquareWarning,
+  QrCode,
+  Upload,
+} from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { SectionHeader } from '../../components/ui/SectionHeader';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { useToast } from '../../components/ui/ToastProvider';
+import {
+  analyzeQrImage,
+  analyzeScreenshot,
+  analyzeText,
+  analyzeUrl,
+} from '../../services/kavachApi';
 import type { ScanInputType } from '../../types/models';
 
 const textInputSchema = z
   .string()
   .trim()
-  .min(5, 'Enter at least 5 characters to preview.')
+  .min(3, 'Enter at least 3 characters to analyze.')
   .max(4000, 'Input exceeds the 4,000-character limit.');
 
 const urlInputSchema = z
@@ -37,37 +52,63 @@ export function ScannerPage() {
   const [activeTab, setActiveTab] = useState<ScanInputType>('text');
   const [textValue, setTextValue] = useState('');
   const [urlValue, setUrlValue] = useState('');
-  const [selectedFileName, setSelectedFileName] = useState<string | null>(null);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { notify } = useToast();
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setErrorMsg(null);
 
-    if (activeTab === 'text') {
-      const parsed = textInputSchema.safeParse(textValue);
-      if (!parsed.success) {
-        setErrorMsg(parsed.error.issues[0]?.message ?? 'Invalid message input.');
-        return;
+    try {
+      let result;
+      if (activeTab === 'text') {
+        const parsed = textInputSchema.safeParse(textValue);
+        if (!parsed.success) {
+          setErrorMsg(parsed.error.issues[0]?.message ?? 'Invalid message input.');
+          return;
+        }
+        setSubmitting(true);
+        result = await analyzeText(parsed.data);
+      } else if (activeTab === 'url') {
+        const parsed = urlInputSchema.safeParse(urlValue);
+        if (!parsed.success) {
+          setErrorMsg(parsed.error.issues[0]?.message ?? 'Invalid URL input.');
+          return;
+        }
+        setSubmitting(true);
+        result = await analyzeUrl(parsed.data);
+      } else {
+        if (!selectedFile) {
+          setErrorMsg(`Select a ${activeTab === 'qr' ? 'QR code' : 'screenshot'} image file first.`);
+          return;
+        }
+        setSubmitting(true);
+        result =
+          activeTab === 'qr'
+            ? await analyzeQrImage(selectedFile)
+            : await analyzeScreenshot(selectedFile);
       }
-    } else if (activeTab === 'url') {
-      const parsed = urlInputSchema.safeParse(urlValue);
-      if (!parsed.success) {
-        setErrorMsg(parsed.error.issues[0]?.message ?? 'Invalid URL input.');
-        return;
-      }
-    } else if (!selectedFileName) {
-      setErrorMsg(`Select a ${activeTab === 'qr' ? 'QR code' : 'screenshot'} image file first.`);
-      return;
-    }
 
-    notify(
-      'Scanner preview validated. Live backend analysis arrives in Missions 03–05.',
-      'amber',
-    );
-    navigate('/analysis/demo-scan-001');
+      void queryClient.invalidateQueries({ queryKey: ['dashboard', 'summary'] });
+      void queryClient.invalidateQueries({ queryKey: ['scans'] });
+      notify(
+        `Analysis complete: ${result.assessment.risk_level} (${result.assessment.risk_score}/100).`,
+        result.assessment.risk_level === 'LOW' ? 'emerald' : 'amber',
+      );
+      navigate(result.id ? `/analysis/${result.id}` : '/analysis', {
+        state: { scanResult: result },
+      });
+    } catch (error) {
+      setErrorMsg(
+        error instanceof Error ? error.message : 'Unable to analyze input right now.',
+      );
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -76,11 +117,10 @@ export function ScannerPage() {
         index="02"
         eyebrow="Threat Scanner"
         title="Check before you pay"
-        subtitle="Never enter an OTP, UPI PIN, or password here. Links and images are inspected as untrusted data."
-        action={<StatusBadge label="Preview UI · Backend in M03" tone="amber" />}
+        subtitle="Never enter an OTP, UPI PIN, or password here. Submitted content is evaluated by deterministic rules without opening links."
+        action={<StatusBadge label="Live backend scanner" tone="emerald" />}
       />
 
-      {/* Safe checking banner */}
       <div className="flex items-start gap-3 border border-kavach-emerald/40 bg-kavach-emerald/5 p-4">
         <Lock className="mt-0.5 h-4 w-4 shrink-0 text-kavach-emerald" aria-hidden="true" />
         <div>
@@ -88,14 +128,14 @@ export function ScannerPage() {
             Safe checking guarantee
           </p>
           <p className="mt-1 text-xs text-kavach-muted">
-            Submitted links are read strictly as text and are never automatically visited or opened.
+            Links are inspected purely as text (SSRF-safe). Uploaded images are checked by file signature and decoded locally.
           </p>
         </div>
       </div>
 
       <div className="grid grid-cols-1 gap-px border border-white/15 bg-white/15 lg:grid-cols-3">
         <form
-          onSubmit={handleSubmit}
+          onSubmit={(e) => void handleSubmit(e)}
           className="space-y-6 bg-kavach-obsidian p-6 lg:col-span-2"
           noValidate
         >
@@ -132,10 +172,7 @@ export function ScannerPage() {
 
           {activeTab === 'text' ? (
             <div>
-              <label
-                htmlFor="scanner-message"
-                className="block text-xs font-medium text-kavach-text"
-              >
+              <label htmlFor="scanner-message" className="block text-xs font-medium text-kavach-text">
                 Paste the suspicious SMS, email, or chat message
               </label>
               <textarea
@@ -167,11 +204,8 @@ export function ScannerPage() {
 
           {activeTab === 'qr' || activeTab === 'image' ? (
             <div>
-              <label
-                htmlFor="scanner-file"
-                className="block text-xs font-medium text-kavach-text"
-              >
-                Upload {activeTab === 'qr' ? 'QR code image' : 'screenshot image'} (PNG, JPEG, or WebP)
+              <label htmlFor="scanner-file" className="block text-xs font-medium text-kavach-text">
+                Upload {activeTab === 'qr' ? 'QR code image' : 'screenshot image'} (PNG, JPEG, or WebP, max 5 MB)
               </label>
               <div className="mt-2 border border-dashed border-white/25 bg-kavach-bg p-8 text-center">
                 <Upload className="mx-auto h-6 w-6 text-kavach-muted" aria-hidden="true" />
@@ -180,18 +214,23 @@ export function ScannerPage() {
                   type="file"
                   accept="image/png,image/jpeg,image/webp"
                   onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    setSelectedFileName(file ? file.name : null);
+                    const file = e.target.files?.[0] ?? null;
+                    setSelectedFile(file);
                     setErrorMsg(null);
                   }}
                   className="mt-4 block w-full text-xs text-kavach-muted file:mr-4 file:border file:border-white/25 file:bg-kavach-panel file:px-4 file:py-2 file:text-xs file:font-semibold file:uppercase file:tracking-[0.1em] file:text-kavach-text hover:file:border-kavach-emerald"
                 />
-                {selectedFileName ? (
+                {selectedFile ? (
                   <p className="mt-3 font-mono text-xs text-kavach-emerald">
-                    Selected: {selectedFileName}
+                    Selected: {selectedFile.name} ({selectedFile.size} bytes)
                   </p>
                 ) : null}
               </div>
+              {activeTab === 'image' ? (
+                <p className="mt-2 text-[11px] text-kavach-muted">
+                  Screenshot OCR runs only when Tesseract is installed on the host machine; otherwise metadata is validated safely with an honest status notice.
+                </p>
+              ) : null}
             </div>
           ) : null}
 
@@ -203,11 +242,14 @@ export function ScannerPage() {
 
           <div className="flex flex-wrap items-center justify-between gap-4 border-t border-white/15 pt-5">
             <span className="text-[11px] text-kavach-muted">
-              Client validation active. Real scanning launches in Mission 03.
+              Results are saved to the local SQLite database for incident linkage.
             </span>
-            <button type="submit" className="kavach-btn-primary">
-              <span>Preview analysis</span>
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            <button type="submit" disabled={submitting} className="kavach-btn-primary">
+              {submitting ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              ) : null}
+              <span>{submitting ? 'Analyzing...' : 'Run security check'}</span>
+              {!submitting ? <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /> : null}
             </button>
           </div>
         </form>
