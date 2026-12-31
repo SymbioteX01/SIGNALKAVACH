@@ -15,9 +15,9 @@ Statuses: `NOT_STARTED` | `IN_PROGRESS` | `BLOCKED` | `VERIFICATION` | `COMPLETE
 | M01 | Foundation and Repository Initialization | `COMPLETED` | 2026-12-31 | 2026-12-31 | `942704bcc9b234957e24d1f09b633348d7c44699` | PASS |
 | M02 | Security Operations Centre Frontend (Combined UI Direction) | `COMPLETED` | 2026-12-31 | 2026-12-31 | `6dd5f21` | PASS |
 | M03 | Multi-Modal Threat Scanner | `COMPLETED` | 2026-12-31 | 2026-12-31 | `b03cc8e` | PASS |
-| M04 | Deterministic Security Detection Engine | `COMPLETED` | 2026-12-31 | 2026-12-31 | (committed next) | PASS |
-| M05 | Explainable Risk Intelligence Engine | `IN_PROGRESS` | 2026-12-31 | — | — | PENDING |
-| M06 | Claude AI Explanation Integration | `NOT_STARTED` | — | — | — | PENDING |
+| M04 | Deterministic Security Detection Engine | `COMPLETED` | 2026-12-31 | 2026-12-31 | `a40366f` | PASS |
+| M05 | Explainable Risk Intelligence Engine | `COMPLETED` | 2026-12-31 | 2026-12-31 | (committed next) | PASS |
+| M06 | Claude AI Explanation Integration | `IN_PROGRESS` | 2026-12-31 | — | — | PENDING |
 | M07 | Payment Protection Simulation | `NOT_STARTED` | — | — | — | PENDING |
 | M08 | Incident Management System | `NOT_STARTED` | — | — | — | PENDING |
 | M09 | Evidence Management and Report Generation | `NOT_STARTED` | — | — | — | PENDING |
@@ -58,6 +58,10 @@ Statuses: `NOT_STARTED` | `IN_PROGRESS` | `BLOCKED` | `VERIFICATION` | `COMPLETE
 ### M04 — Deterministic Security Detection Engine (`COMPLETED`)
 - **Implemented:** Modular versioned rule registry (`RULE_ENGINE_VERSION = "1.0.0"`) under `app/engines/rules/` covering all 10 required categories (`otp_request`, `upi_pin_request`, `credential_harvesting`, `payment_manipulation`, `urgency_coercion`, `fake_account_suspension`, `suspicious_url`, `suspicious_qr_destination`, `impersonation`, `refund_reward_claim`) with negation guards against defensive advisory false positives ("never share your OTP", "do not enter your UPI PIN").
 - **Tests Executed & Results:** `pytest -v`: **26 passed, 1 warning in 0.88s**. Caught and fixed a lookback window bug in `_NEGATION_GUARD` via `test_false_positive_guard_ignores_defensive_otp_and_pin_advice`.
+
+### M05 — Explainable Risk Intelligence Engine (`COMPLETED`)
+- **Implemented:** Independent weighted scoring engine (`backend/app/engines/risk/scorer.py`, `RISK_MODEL_VERSION = "1.0.0"`), severity bands (`LOW` 0–24, `MEDIUM` 25–49, `HIGH` 50–74, `CRITICAL` 75–100), deduplication, per-category contribution caps, lone-LOW/MEDIUM safeguard, explicit `is_probability=False` and `statistical_confidence=None`, documented ML deferral (`docs/research/risk-model-and-ml-evaluation.md`, `app/engines/ml/__init__.py`).
+- **Tests Executed & Results:** `pytest -v`: **31 passed, 1 warning in 0.87s**.
 
 ---
 
