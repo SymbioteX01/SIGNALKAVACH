@@ -153,12 +153,13 @@ describe('SIGNALKAVACH integrated 7-screen frontend', () => {
     await waitFor(() => {
       expect(screen.getByTestId('health-status-badge')).toHaveTextContent('Connected');
     });
-    expect(screen.getByText('SIGNALKAVACH')).toBeInTheDocument();
+    expect(screen.getByText('Signal')).toBeInTheDocument();
+    expect(screen.getByText('Kavach')).toBeInTheDocument();
     expect(
       screen.getByRole('heading', { name: /stop the scam before the money moves/i }),
     ).toBeInTheDocument();
-    expect(await screen.findByText(/live backend data/i)).toBeInTheDocument();
-    expect(screen.getByText(/INC-001: Electricity bill scam/i)).toBeInTheDocument();
+    expect(await screen.findByText(/live summary from your local signalkavach database/i)).toBeInTheDocument();
+    expect(screen.getByText(/Report INC-001: Electricity bill scam/i)).toBeInTheDocument();
   });
 
   it('shows honest Disconnected state when backend is offline', async () => {
@@ -177,10 +178,10 @@ describe('SIGNALKAVACH integrated 7-screen frontend', () => {
     renderAppAt('/check');
 
     await user.type(
-      screen.getByLabelText(/paste the suspicious sms/i),
+      screen.getByLabelText(/paste the message here/i),
       'Electricity disconnected tonight. Share the OTP.',
     );
-    await user.click(screen.getByRole('button', { name: /run security check/i }));
+    await user.click(screen.getByRole('button', { name: /check this message/i }));
 
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: /danger: do not pay/i })).toBeInTheDocument();
@@ -204,15 +205,15 @@ describe('SIGNALKAVACH integrated 7-screen frontend', () => {
     const user = userEvent.setup();
     renderAppAt('/incidents');
 
-    expect(await screen.findByText('Electricity bill scam')).toBeInTheDocument();
-    await user.click(screen.getByText('Electricity bill scam'));
+    const incLink = await screen.findByText(/INC-001 · Electricity bill scam/i);
+    await user.click(incLink);
 
     await waitFor(() => {
       expect(
         screen.getByRole('heading', { name: /INC-001: Electricity bill scam/i }),
       ).toBeInTheDocument();
     });
-    const pdfLink = screen.getByRole('link', { name: /download pdf report/i });
+    const pdfLink = screen.getByRole('link', { name: /download report/i });
     expect(pdfLink).toHaveAttribute(
       'href',
       'http://127.0.0.1:8000/api/v1/incidents/inc-123/report',
@@ -227,7 +228,8 @@ describe('SIGNALKAVACH integrated 7-screen frontend', () => {
     await waitFor(() => {
       expect(screen.getByText(/verified response payload/i)).toBeInTheDocument();
     });
-    expect(screen.getAllByText('Active · v1.0.0')).toHaveLength(2);
+    expect(screen.getByText('Safety checks')).toBeInTheDocument();
+    expect(screen.getByText('Active · v1.0.0')).toBeInTheDocument();
   });
 
   it('renders 404 page for unknown routes', () => {

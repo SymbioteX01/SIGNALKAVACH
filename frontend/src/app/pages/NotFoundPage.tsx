@@ -3,19 +3,16 @@ import { Link } from 'react-router-dom';
 
 export function NotFoundPage() {
   return (
-    <section className="mx-auto max-w-lg border border-white/15 bg-kavach-obsidian p-10 text-center">
-      <Compass className="mx-auto h-7 w-7 text-kavach-muted" aria-hidden="true" />
-      <p className="mt-4 font-mono text-xs uppercase tracking-[0.2em] text-kavach-emerald">
-        404
+    <section className="sk-card mx-auto max-w-md p-10 text-center">
+      <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-soft text-brand">
+        <Compass className="h-6 w-6" aria-hidden="true" />
+      </div>
+      <h1 className="mt-4 text-xl font-bold text-ink-primary">Page not found</h1>
+      <p className="mt-1.5 text-sm text-ink-muted">
+        That page is not part of SignalKavach.
       </p>
-      <h1 className="mt-2 font-display text-2xl font-medium text-kavach-text">
-        Page not found
-      </h1>
-      <p className="mt-2 text-xs leading-relaxed text-kavach-muted">
-        That route is not part of the SIGNALKAVACH workspace.
-      </p>
-      <Link to="/" className="kavach-btn-primary mt-6">
-        <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+      <Link to="/" className="sk-btn-primary mt-6">
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         <span>Back to Home</span>
       </Link>
     </section>

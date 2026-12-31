@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { AlertTriangle, ArrowRight, ShieldAlert } from 'lucide-react';
+import { BarChart3, ShieldAlert } from 'lucide-react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { SectionHeader } from '../../components/ui/SectionHeader';
@@ -20,9 +20,7 @@ export function AnalysisPage() {
   const scanQuery = useQuery({
     queryKey: ['scans', id ?? 'latest'],
     queryFn: async () => {
-      if (id) {
-        return fetchScanById(id);
-      }
+      if (id) return fetchScanById(id);
       const list = await fetchScans();
       return list[0] ?? null;
     },
@@ -35,7 +33,7 @@ export function AnalysisPage() {
 
   if (!scan && scanQuery.isPending) {
     return (
-      <div className="border border-white/15 bg-kavach-obsidian p-10 text-center text-xs text-kavach-muted">
+      <div className="sk-card p-10 text-center text-sm text-ink-muted">
         Loading analysis result...
       </div>
     );
@@ -43,24 +41,22 @@ export function AnalysisPage() {
 
   if (!scan) {
     return (
-      <div className="space-y-8">
+      <div className="space-y-6">
         <SectionHeader
-          index="03"
-          eyebrow="Scan Analysis"
-          title="No scan selected yet"
-          subtitle="Submit a message, link, QR code, or screenshot to inspect explainable risk findings."
+          icon={<BarChart3 className="h-4 w-4" aria-hidden="true" />}
+          title="No result yet"
+          subtitle="Check a suspicious message, link, QR code or screenshot first."
         />
         <EmptyState
-          title={scanQuery.isError ? 'Unable to load analysis' : 'No saved scans found'}
+          title={scanQuery.isError ? 'Server offline' : 'Nothing checked yet'}
           description={
             scanQuery.isError
-              ? 'Ensure the FastAPI backend is running to retrieve stored scan analyses.'
-              : 'Run your first check in the Threat Scanner to see indicator weights and plain-language explanations.'
+              ? 'Start the FastAPI backend to load saved results.'
+              : 'Once you check something, the risk score and warning signs appear here.'
           }
           action={
-            <Link to="/check" className="kavach-btn-primary">
-              <span>Open Threat Scanner</span>
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            <Link to="/check" className="sk-btn-primary">
+              Check before you pay
             </Link>
           }
         />
@@ -69,99 +65,103 @@ export function AnalysisPage() {
   }
 
   const { assessment, explanation } = scan;
-  const toneClass =
-    assessment.risk_level === 'CRITICAL' || assessment.risk_level === 'HIGH'
-      ? 'text-kavach-danger border-kavach-danger/50 bg-kavach-danger/5'
-      : assessment.risk_level === 'MEDIUM'
-        ? 'text-kavach-amber border-kavach-amber/50 bg-kavach-amber/5'
-        : 'text-kavach-emerald border-kavach-emerald/50 bg-kavach-emerald/5';
+  const isDanger = assessment.risk_level === 'CRITICAL' || assessment.risk_level === 'HIGH';
+  const isWarn = assessment.risk_level === 'MEDIUM';
 
-  const barColor =
-    assessment.risk_level === 'CRITICAL' || assessment.risk_level === 'HIGH'
-      ? 'bg-kavach-danger'
-      : assessment.risk_level === 'MEDIUM'
-        ? 'bg-kavach-amber'
-        : 'bg-kavach-emerald';
+  const heading =
+    assessment.risk_level === 'CRITICAL'
+      ? 'Danger: do not pay'
+      : assessment.risk_level === 'HIGH'
+        ? 'High risk: pause and check'
+        : isWarn
+          ? 'Be careful: verify first'
+          : 'Low risk indicators';
+
+  const bannerBg = isDanger
+    ? 'bg-tone-danger-bg border-rose-200 text-tone-danger'
+    : isWarn
+      ? 'bg-tone-warn-bg border-amber-200 text-tone-warn'
+      : 'bg-tone-safe-bg border-emerald-200 text-tone-safe';
+
+  const scoreColor = isDanger
+    ? 'text-tone-danger'
+    : isWarn
+      ? 'text-tone-warn'
+      : 'text-tone-safe';
+
+  const barColor = isDanger ? 'bg-tone-danger' : isWarn ? 'bg-amber-600' : 'bg-tone-safe';
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <SectionHeader
-        index="03"
-        eyebrow="Scan Analysis"
-        title={
-          assessment.risk_level === 'CRITICAL'
-            ? 'Danger: do not pay'
-            : assessment.risk_level === 'HIGH'
-              ? 'High risk: pause and verify'
-              : assessment.risk_level === 'MEDIUM'
-                ? 'Caution: verify recipient'
-                : 'Low indicator count'
-        }
-        subtitle="The score adds up capped deterministic rule weights. It is not a statistical probability of fraud."
+        icon={<BarChart3 className="h-4 w-4" aria-hidden="true" />}
+        title={heading}
+        subtitle="The score adds up warning signs from fixed safety rules. It is not a probability."
         action={
           <StatusBadge
             label={`${explanation.provider} · ${explanation.ai_status}`}
-            tone={explanation.provider === 'claude' ? 'emerald' : 'outline'}
+            tone={explanation.provider === 'claude' ? 'emerald' : 'neutral'}
           />
         }
       />
 
       {scan.metadata.ocr_status === 'unavailable' && scan.metadata.ocr_note ? (
-        <div className="border border-kavach-amber/40 bg-kavach-amber/5 p-4 text-xs text-amber-200">
+        <div className="rounded-xl border border-amber-200 bg-tone-warn-bg p-4 text-xs font-medium text-tone-warn">
           {scan.metadata.ocr_note}
         </div>
       ) : null}
 
-      <div className={`flex items-start gap-4 border p-5 ${toneClass}`}>
-        <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+      {/* Threat found soft tinted alert banner matching PDF Page 3 */}
+      <section className={`flex items-center gap-4 rounded-2xl border p-5 ${bannerBg}`}>
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white shadow-sm">
+          <ShieldAlert className="h-6 w-6" aria-hidden="true" />
+        </div>
         <div>
-          <p className="text-sm font-semibold uppercase tracking-[0.12em]">
-            {assessment.risk_level} ({assessment.risk_score} / 100)
-          </p>
-          <p className="mt-1 text-xs leading-relaxed text-kavach-text/90">
-            {explanation.content.plain_summary}
-          </p>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 gap-px border border-white/15 bg-white/15 lg:grid-cols-3">
-        <div className="bg-kavach-obsidian p-6">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-kavach-muted">
-            Additive Risk Score
-          </p>
-          <p className="mt-4 font-display text-6xl font-bold tracking-tight tabular-nums text-kavach-text">
-            {assessment.risk_score}
-            <span className="ml-1 text-xl font-normal text-kavach-muted">/ 100</span>
-          </p>
-          <div className="mt-5 h-1.5 w-full bg-white/10">
-            <div className={`h-full ${barColor}`} style={{ width: `${assessment.risk_score}%` }} />
-          </div>
-          <p className="mt-3 text-[11px] text-kavach-muted">
-            Authority: <code className="font-mono text-kavach-text">{assessment.scoring_authority}</code>
-            <br />
-            Rules: v{assessment.rule_version} · Model: v{assessment.risk_model_version}
-          </p>
-        </div>
-
-        <div className="bg-kavach-obsidian p-6 lg:col-span-2">
-          <h2 className="text-xs font-semibold uppercase tracking-[0.16em] text-kavach-text">
-            Matched Evidence Indicators
+          <h2 className="text-base font-bold text-ink-primary">
+            {isDanger ? 'Threat found' : isWarn ? 'Caution advised' : 'No strong warning signs found'}
           </h2>
+          <p className="mt-0.5 text-sm text-ink-body">{explanation.content.plain_summary}</p>
+        </div>
+      </section>
+
+      {/* Risk score + Why this looks unsafe matching PDF Page 3 */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-5">
+        <section className="sk-card p-6 lg:col-span-2">
+          <h2 className="text-sm font-bold text-ink-primary">Risk score</h2>
+          <p className={`mt-4 text-5xl font-extrabold tracking-tight tabular-nums ${scoreColor}`}>
+            {assessment.risk_score}
+            <span className="ml-1.5 text-lg font-semibold text-ink-muted">/ 100</span>
+          </p>
+          <div className="mt-5 h-2.5 w-full overflow-hidden rounded-full bg-slate-200">
+            <div
+              className={`h-full rounded-full ${barColor}`}
+              style={{ width: `${assessment.risk_score}%` }}
+            />
+          </div>
+          <p className="mt-3 text-xs text-ink-muted">
+            Based on fixed safety rules (v{assessment.rule_version}).
+          </p>
+        </section>
+
+        <section className="sk-card p-6 lg:col-span-3">
+          <h2 className="text-sm font-bold text-ink-primary">Why this looks unsafe</h2>
           {assessment.contributions.length === 0 ? (
-            <p className="mt-4 text-xs text-kavach-muted">
-              No configured detection rules matched this submission.
+            <p className="mt-4 text-sm text-ink-muted">
+              No configured safety rules matched this input. Always confirm unfamiliar senders independently.
             </p>
           ) : (
-            <ul className="mt-4 divide-y divide-white/10">
+            <ul className="mt-3 divide-y divide-surface-divider">
               {assessment.contributions.map((ind) => (
                 <li
                   key={ind.indicator_id}
-                  className="flex flex-col gap-2 py-4 sm:flex-row sm:items-start sm:justify-between"
+                  className="flex items-start justify-between gap-4 py-3.5"
                 >
-                  <div>
-                    <p className="text-sm font-medium text-kavach-text">{ind.description}</p>
-                    <p className="mt-1 font-mono text-xs text-kavach-muted">
-                      {ind.indicator_id} · “{ind.matched_evidence}”
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-ink-primary">
+                      “{ind.matched_evidence}”
+                    </p>
+                    <p className="mt-0.5 text-xs text-ink-muted">
+                      {ind.description}
                       {ind.capped ? ' (category capped)' : ''}
                     </p>
                   </div>
@@ -179,72 +179,52 @@ export function AnalysisPage() {
               ))}
             </ul>
           )}
-        </div>
+        </section>
       </div>
 
-      <div className="grid grid-cols-1 gap-px border border-white/15 bg-white/15 lg:grid-cols-2">
-        <div className="bg-kavach-obsidian p-6">
-          <h2 className="text-xs font-semibold uppercase tracking-[0.16em] text-kavach-text">
-            What Cannot Be Determined
-          </h2>
-          <ul className="mt-3 space-y-2 text-xs leading-relaxed text-kavach-muted">
-            {explanation.content.cannot_determine.map((item) => (
-              <li key={item} className="flex gap-2">
-                <span className="text-kavach-amber">—</span>
-                <span>{item}</span>
-              </li>
-            ))}
-          </ul>
-          {explanation.fallback_reason ? (
-            <p className="mt-4 border-t border-white/15 pt-3 text-[11px] text-kavach-muted">
-              Explanation source note: {explanation.fallback_reason}
-            </p>
-          ) : null}
-        </div>
+      {/* What to do now matching PDF Page 3 */}
+      <section className="sk-card p-6">
+        <h2 className="text-base font-bold text-ink-primary">What to do now</h2>
+        <ul className="mt-2 space-y-1.5 text-sm text-ink-body">
+          {explanation.content.recommended_steps.map((step) => (
+            <li key={step}>• {step}</li>
+          ))}
+        </ul>
 
-        <div className="bg-kavach-obsidian p-6">
-          <h2 className="text-xs font-semibold uppercase tracking-[0.16em] text-kavach-text">
-            Recommended Next Steps
-          </h2>
-          <ul className="mt-3 space-y-2 text-xs leading-relaxed text-kavach-muted">
-            {explanation.content.recommended_steps.map((step) => (
-              <li key={step} className="flex gap-2">
-                <span className="text-kavach-emerald">—</span>
-                <span>{step}</span>
-              </li>
-            ))}
-          </ul>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <button
-              type="button"
-              onClick={() => navigate('/protection', { state: { scanResult: scan } })}
-              className="kavach-btn-primary"
-            >
-              <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Open payment warning</span>
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                navigate('/incidents', {
-                  state: {
-                    prefillIncident: {
-                      title: `${scan.input_type.toUpperCase()} alert (${assessment.risk_level})`,
-                      severity: assessment.risk_level,
-                      summary: explanation.content.plain_summary,
-                      related_scan_id: scan.id ?? null,
-                    },
+        {explanation.content.cannot_determine.length > 0 ? (
+          <p className="mt-3 text-xs text-ink-muted">
+            What cannot be confirmed: {explanation.content.cannot_determine.join(' ')}
+          </p>
+        ) : null}
+
+        <div className="mt-5 flex flex-wrap gap-3">
+          <button
+            type="button"
+            onClick={() => navigate('/protection', { state: { scanResult: scan } })}
+            className="sk-btn-primary"
+          >
+            See payment warning
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              navigate('/incidents', {
+                state: {
+                  prefillIncident: {
+                    title: `${scan.input_type.toUpperCase()} alert (${assessment.risk_level})`,
+                    severity: assessment.risk_level,
+                    summary: explanation.content.plain_summary,
+                    related_scan_id: scan.id ?? null,
                   },
-                })
-              }
-              className="kavach-btn-secondary"
-            >
-              <span>Report this</span>
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-          </div>
+                },
+              })
+            }
+            className="sk-btn-secondary"
+          >
+            Report this
+          </button>
         </div>
-      </div>
+      </section>
     </div>
   );
 }

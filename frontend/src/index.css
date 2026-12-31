@@ -4,76 +4,41 @@
 
 @layer base {
   html {
-    color-scheme: dark;
-    background-color: #080b12;
+    color-scheme: light;
+    background-color: #f6f7fc;
   }
 
   body {
-    background-color: #080b12;
-    color: #f8fafc;
+    background-color: #f6f7fc;
+    color: #16143a;
     min-height: 100vh;
     overflow-x: hidden;
   }
 
   :focus-visible {
-    outline: 1px solid #10b981;
+    outline: 2px solid #3b36c4;
     outline-offset: 2px;
   }
 }
 
-.kavach-atmosphere {
-  background-color: #080b12;
-  background-image:
-    radial-gradient(ellipse 80% 45% at 50% -10%, rgba(16, 185, 129, 0.08), transparent 65%),
-    linear-gradient(to bottom, #05070b 0%, #080b12 42%, #05070b 100%);
+.sk-card {
+  @apply rounded-2xl border border-surface-border bg-surface-card shadow-card;
 }
 
-.kavach-hairline-grid {
-  border-color: rgba(248, 250, 252, 0.16);
+.sk-banner {
+  background: linear-gradient(135deg, #332cb0 0%, #4338ca 100%);
+  @apply rounded-2xl text-white shadow-banner;
 }
 
-.kavach-nav-scrim {
-  background: linear-gradient(to bottom, rgba(5, 7, 11, 0.96) 0%, rgba(5, 7, 11, 0.88) 100%);
+.sk-btn-primary {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-55;
 }
 
-.kavach-hero-vignette {
-  background-image:
-    radial-gradient(ellipse 75% 75% at 85% 20%, rgba(16, 185, 129, 0.09), transparent 60%),
-    radial-gradient(ellipse 60% 60% at 10% 100%, rgba(239, 68, 68, 0.05), transparent 60%),
-    linear-gradient(to right, rgba(248, 250, 252, 0.03) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(248, 250, 252, 0.03) 1px, transparent 1px);
-  background-size: auto, auto, 48px 48px, 48px 48px;
-}
-
-@keyframes kavach-ring {
-  0% {
-    transform: scale(1);
-    opacity: 0.7;
-  }
-  100% {
-    transform: scale(2.8);
-    opacity: 0;
-  }
-}
-
-.kavach-pulse-ring {
-  animation: kavach-ring 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
-}
-
-.kavach-btn-primary {
-  @apply inline-flex items-center justify-center gap-2 border border-kavach-text bg-kavach-text px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-kavach-obsidian transition-colors hover:border-kavach-emerald hover:bg-kavach-emerald hover:text-kavach-obsidian disabled:cursor-not-allowed disabled:opacity-50;
-}
-
-.kavach-btn-secondary {
-  @apply inline-flex items-center justify-center gap-2 border border-white/25 bg-kavach-obsidian px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-kavach-text transition-colors hover:border-kavach-text hover:bg-kavach-panel disabled:cursor-not-allowed disabled:opacity-50;
-}
-
-.kavach-btn-danger {
-  @apply inline-flex items-center justify-center gap-2 border border-kavach-danger bg-kavach-danger px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-white transition-colors hover:bg-red-600 disabled:cursor-not-allowed disabled:opacity-50;
+.sk-btn-secondary {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-ink-primary transition-colors hover:border-slate-400 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-55;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .kavach-pulse-ring,
   *,
   *::before,
   *::after {

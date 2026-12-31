@@ -1,4 +1,4 @@
-type BadgeTone = 'neutral' | 'emerald' | 'amber' | 'danger' | 'outline';
+type BadgeTone = 'neutral' | 'emerald' | 'amber' | 'danger' | 'indigo' | 'outline';
 
 interface StatusBadgeProps {
   label: string;
@@ -6,17 +6,18 @@ interface StatusBadgeProps {
 }
 
 const TONE_CLASSES: Record<BadgeTone, string> = {
-  neutral: 'border-white/20 bg-white/5 text-slate-200',
-  emerald: 'border-kavach-emerald/45 bg-kavach-emerald/10 text-kavach-emerald',
-  amber: 'border-kavach-amber/45 bg-kavach-amber/10 text-kavach-amber',
-  danger: 'border-kavach-danger/45 bg-kavach-danger/10 text-kavach-danger',
-  outline: 'border-white/20 bg-transparent text-kavach-muted',
+  neutral: 'bg-slate-100 text-slate-600 border-transparent',
+  emerald: 'bg-[#E6F9EE] text-[#15803D] border-transparent',
+  amber: 'bg-[#FEF3C7] text-[#92400E] border-transparent',
+  danger: 'bg-[#FCE7EB] text-[#BE123C] border-transparent',
+  indigo: 'bg-brand-soft text-brand border-transparent',
+  outline: 'bg-slate-50 text-slate-600 border-surface-border',
 };
 
 export function StatusBadge({ label, tone = 'neutral' }: StatusBadgeProps) {
   return (
     <span
-      className={`inline-flex items-center border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] whitespace-nowrap ${TONE_CLASSES[tone]}`}
+      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap ${TONE_CLASSES[tone]}`}
     >
       {label}
     </span>

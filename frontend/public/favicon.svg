@@ -1,16 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
-  <rect width="32" height="32" rx="8" fill="#080B12"/>
   <path
-    d="M16 4.5L25 8.2V15.4C25 21.1 21.2 25.6 16 27.5C10.8 25.6 7 21.1 7 15.4V8.2L16 4.5Z"
-    fill="#111827"
-    stroke="#10B981"
-    stroke-width="2"
-    stroke-linejoin="round"
+    d="M16 3.5L26 7.4V15.3C26 21.6 21.7 26.6 16 28.5C10.3 26.6 6 21.6 6 15.3V7.4L16 3.5Z"
+    fill="#3B36C4"
   />
   <path
-    d="M12.2 16.2L14.8 18.8L20 13.4"
-    stroke="#10B981"
-    stroke-width="2.2"
+    d="M11.8 16.2L14.7 19.1L20.4 13.2"
+    stroke="#FFFFFF"
+    stroke-width="2.4"
     stroke-linecap="round"
     stroke-linejoin="round"
   />

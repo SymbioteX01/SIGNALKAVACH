@@ -48,12 +48,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div
             key={toast.id}
             role="status"
-            className={`pointer-events-auto flex items-start justify-between gap-3 border bg-kavach-obsidian px-4 py-3 text-xs text-kavach-text ${
+            className={`pointer-events-auto flex items-start justify-between gap-3 rounded-xl border bg-white px-4 py-3 text-xs font-medium text-ink-primary shadow-card ${
               toast.tone === 'danger'
-                ? 'border-kavach-danger/70'
+                ? 'border-rose-300'
                 : toast.tone === 'amber'
-                  ? 'border-kavach-amber/70'
-                  : 'border-kavach-emerald/70'
+                  ? 'border-amber-300'
+                  : 'border-emerald-300'
             }`}
           >
             <span>{toast.text}</span>
@@ -61,7 +61,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               type="button"
               onClick={() => dismiss(toast.id)}
               aria-label="Dismiss notification"
-              className="text-kavach-muted hover:text-kavach-text"
+              className="text-ink-muted hover:text-ink-primary"
             >
               <X className="h-3.5 w-3.5" />
             </button>

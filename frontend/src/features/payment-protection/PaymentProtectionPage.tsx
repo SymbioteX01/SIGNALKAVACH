@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CheckCircle2, Loader2, ShieldAlert, ShieldCheck, Sparkles } from 'lucide-react';
+import { CheckCircle2, Loader2, Shield, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import { SectionHeader } from '../../components/ui/SectionHeader';
 import { StatusBadge } from '../../components/ui/StatusBadge';
@@ -24,55 +24,51 @@ export function PaymentProtectionPage() {
   const { notify } = useToast();
 
   const scenario =
-    DEMO_PAYMENT_SCENARIOS.find((item) => item.id === selectedId) ?? DEMO_PAYMENT_SCENARIOS[0];
-
-  if (!scenario) {
-    return null;
-  }
+    DEMO_PAYMENT_SCENARIOS.find((item) => item.id === selectedId) ?? DEMO_PAYMENT_SCENARIOS[0]!;
 
   const activeLevel = liveAnalysis ? liveAnalysis.assessment.risk_level : scenario.riskLevel;
   const activeScore = liveAnalysis ? liveAnalysis.assessment.risk_score : scenario.riskScore;
+  const isDanger = activeLevel === 'CRITICAL' || activeLevel === 'HIGH';
+  const isWarn = activeLevel === 'MEDIUM';
 
-  const borderTone =
-    activeLevel === 'CRITICAL' || activeLevel === 'HIGH'
-      ? 'border-kavach-danger/70'
-      : activeLevel === 'MEDIUM'
-        ? 'border-kavach-amber/70'
-        : 'border-kavach-emerald/70';
+  const frameBorder = isDanger
+    ? 'border-[#BE123C]'
+    : isWarn
+      ? 'border-amber-500'
+      : 'border-emerald-500';
+
+  const innerBanner = isDanger
+    ? 'bg-tone-danger-bg text-tone-danger'
+    : isWarn
+      ? 'bg-tone-warn-bg text-tone-warn'
+      : 'bg-tone-safe-bg text-tone-safe';
 
   async function handleLiveAnalysis() {
-    if (!scenario) return;
     setAnalyzing(true);
     setAnalysisError(null);
     try {
       const result = await analyzeText(scenario.contextMessage);
       setLiveAnalysis(result);
       notify(
-        `Live analysis completed (${result.assessment.risk_level} · ${result.assessment.risk_score}/100).`,
+        `Live check complete (${result.assessment.risk_level} · ${result.assessment.risk_score}/100).`,
         result.assessment.risk_level === 'LOW' ? 'emerald' : 'amber',
       );
     } catch (error) {
-      setAnalysisError(
-        error instanceof Error ? error.message : 'Unable to reach live backend analyzer.',
-      );
-      notify('Live analysis failed — backend may be offline.', 'danger');
+      setAnalysisError(error instanceof Error ? error.message : 'Unable to reach backend server.');
     } finally {
       setAnalyzing(false);
     }
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <SectionHeader
-        index="04"
-        eyebrow="Payment Protection"
+        icon={<Shield className="h-4 w-4" aria-hidden="true" />}
         title="Stop and check"
-        subtitle="Simulation only. No real payment is initiated, blocked, or intercepted. Never enter an OTP, UPI PIN, or banking password."
-        action={<StatusBadge label="Simulation only" tone="amber" />}
+        subtitle="Simulation only. No real payment is made or intercepted."
       />
 
-      {/* Demo scenario selector */}
-      <div className="grid grid-cols-1 gap-px border border-white/15 bg-white/15 md:grid-cols-3">
+      <div className="flex flex-wrap gap-2">
         {DEMO_PAYMENT_SCENARIOS.map((item) => {
           const active = item.id === scenario.id && !passedScan;
           return (
@@ -85,86 +81,66 @@ export function PaymentProtectionPage() {
                 setAnalysisError(null);
                 setDecision('pending');
               }}
-              className={`p-4 text-left transition-colors ${
+              className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors ${
                 active
-                  ? 'bg-kavach-text text-kavach-obsidian'
-                  : 'bg-kavach-obsidian text-kavach-muted hover:bg-kavach-panel hover:text-kavach-text'
+                  ? 'bg-brand text-white'
+                  : 'border border-surface-border bg-white text-ink-body hover:bg-slate-50'
               }`}
             >
-              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] opacity-75">
-                Demo Scenario · {item.riskLevel}
-              </p>
-              <p className="mt-1 text-sm font-medium">{item.label}</p>
+              {item.label}
             </button>
           );
         })}
       </div>
 
-      {/* Framed stop-and-check panel */}
-      <section className={`mx-auto max-w-3xl border bg-kavach-obsidian p-6 sm:p-8 ${borderTone}`}>
-        <div className="flex flex-col gap-4 border border-white/15 bg-kavach-panel-soft p-5 sm:flex-row sm:items-start sm:justify-between">
-          <div className="flex items-start gap-4">
-            {activeLevel === 'LOW' ? (
-              <ShieldCheck className="mt-0.5 h-6 w-6 shrink-0 text-kavach-emerald" aria-hidden="true" />
-            ) : (
-              <ShieldAlert className="mt-0.5 h-6 w-6 shrink-0 text-kavach-danger" aria-hidden="true" />
-            )}
-            <div>
-              <h2 className="font-display text-lg font-medium text-kavach-text">
-                Your money has not moved
-              </h2>
-              <p className="mt-1 text-xs text-kavach-muted">
-                Take a moment before you decide. Risk score {activeScore}/100 (additive rules, not a probability).
-              </p>
-            </div>
-          </div>
-
+      {/* Centered rounded framed stop-and-check card matching PDF Page 4 */}
+      <section className={`mx-auto max-w-2xl rounded-2xl border-2 bg-white p-6 shadow-card sm:p-7 ${frameBorder}`}>
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-base font-bold text-ink-primary">
+            {isDanger
+              ? 'Pause: this request looks like a scam'
+              : isWarn
+                ? 'Pause: please double-check first'
+                : 'Demo request: low indicator count'}
+          </h2>
           <StatusBadge
-            label={liveAnalysis ? 'Live backend score' : 'Demo scenario'}
+            label={liveAnalysis ? `Live · ${activeScore}/100` : `Demo · ${activeScore}/100`}
             tone={liveAnalysis ? 'emerald' : 'amber'}
           />
         </div>
 
-        <div className="mt-6 grid grid-cols-1 gap-px border border-white/15 bg-white/15 sm:grid-cols-2">
-          <div className="bg-kavach-obsidian p-4">
-            <p className="text-[10px] uppercase tracking-[0.14em] text-kavach-muted">
-              Simulated Amount
-            </p>
-            <p className="mt-1 font-display text-3xl font-bold text-kavach-text">
-              {scenario.amountInr}
-            </p>
+        <div className={`mt-4 flex items-center gap-4 rounded-xl p-4 ${innerBanner}`}>
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white shadow-sm">
+            {activeLevel === 'LOW' ? (
+              <ShieldCheck className="h-5 w-5 text-tone-safe" aria-hidden="true" />
+            ) : (
+              <ShieldAlert className="h-5 w-5" aria-hidden="true" />
+            )}
           </div>
-          <div className="bg-kavach-obsidian p-4">
-            <p className="text-[10px] uppercase tracking-[0.14em] text-kavach-muted">
-              Simulated Payee
-            </p>
-            <p className="mt-1 break-all font-mono text-sm text-kavach-text">{scenario.payee}</p>
+          <div>
+            <p className="text-base font-bold text-ink-primary">Your money has not moved</p>
+            <p className="text-xs text-ink-body">Take a moment before you decide.</p>
           </div>
         </div>
 
-        <p className="mt-5 border-l border-white/25 pl-4 text-xs italic leading-relaxed text-kavach-muted">
-          “{liveAnalysis ? liveAnalysis.normalized_text : scenario.contextMessage}”
+        <p className="mt-5 text-sm text-ink-body">
+          Paying <strong className="text-ink-primary">{scenario.amountInr}</strong> to{' '}
+          <strong className="font-mono text-ink-primary">{scenario.payee}</strong>
         </p>
 
-        <ul className="mt-6 divide-y divide-white/10 border-y border-white/15">
+        <ul className="mt-4 divide-y divide-surface-divider border-t border-surface-divider">
           {liveAnalysis ? (
             liveAnalysis.assessment.contributions.length === 0 ? (
-              <li className="py-3.5 text-xs text-kavach-emerald">
-                No configured scam indicators triggered (always verify recipient manually).
+              <li className="py-3.5 text-sm text-tone-safe">
+                No warning signs matched — always confirm payee details manually.
               </li>
             ) : (
               liveAnalysis.assessment.contributions.map((c) => (
                 <li key={c.indicator_id} className="flex items-center justify-between gap-4 py-3.5 text-sm">
-                  <span className="text-kavach-text">{c.description}</span>
+                  <span className="text-ink-primary">{c.description}</span>
                   <StatusBadge
-                    label={`${c.severity} · +${c.applied_contribution}`}
-                    tone={
-                      c.severity === 'CRITICAL' || c.severity === 'HIGH'
-                        ? 'danger'
-                        : c.severity === 'MEDIUM'
-                          ? 'amber'
-                          : 'emerald'
-                    }
+                    label={c.severity === 'CRITICAL' || c.severity === 'HIGH' ? 'High risk' : 'Caution'}
+                    tone={c.severity === 'CRITICAL' || c.severity === 'HIGH' ? 'danger' : 'amber'}
                   />
                 </li>
               ))
@@ -172,7 +148,7 @@ export function PaymentProtectionPage() {
           ) : (
             scenario.flags.map((flag) => (
               <li key={flag.title} className="flex items-center justify-between gap-4 py-3.5 text-sm">
-                <span className="text-kavach-text">{flag.title}</span>
+                <span className="text-ink-primary">{flag.title}</span>
                 <StatusBadge
                   label={flag.badge}
                   tone={
@@ -182,7 +158,7 @@ export function PaymentProtectionPage() {
                         ? 'amber'
                         : flag.tone === 'emerald'
                           ? 'emerald'
-                          : 'outline'
+                          : 'neutral'
                   }
                 />
               </li>
@@ -190,12 +166,8 @@ export function PaymentProtectionPage() {
           )}
         </ul>
 
-        <p className="mt-5 text-xs leading-relaxed text-kavach-muted">
-          {liveAnalysis ? liveAnalysis.explanation.content.plain_summary : scenario.guidance}
-        </p>
-
         {analysisError ? (
-          <p role="alert" className="mt-4 border border-kavach-danger/50 bg-kavach-danger/10 px-3 py-2 text-xs text-red-300">
+          <p role="alert" className="mt-3 rounded-xl border border-rose-200 bg-tone-danger-bg px-3 py-2 text-xs text-tone-danger">
             {analysisError}
           </p>
         ) : null}
@@ -209,7 +181,7 @@ export function PaymentProtectionPage() {
                   setDecision('cancelled');
                   notify('Simulated payment cancelled. No money moved.', 'emerald');
                 }}
-                className="kavach-btn-primary"
+                className="sk-btn-primary"
               >
                 Cancel payment
               </button>
@@ -217,9 +189,9 @@ export function PaymentProtectionPage() {
                 type="button"
                 onClick={() => {
                   setDecision('continued');
-                  notify('Demo acknowledged. No real payment was executed.', 'amber');
+                  notify('Demo acknowledged. No real payment occurred.', 'amber');
                 }}
-                className="kavach-btn-secondary"
+                className="sk-btn-secondary"
               >
                 Continue demo anyway
               </button>
@@ -230,37 +202,29 @@ export function PaymentProtectionPage() {
             type="button"
             disabled={analyzing}
             onClick={() => void handleLiveAnalysis()}
-            className="kavach-btn-secondary"
+            className="sk-btn-secondary text-xs"
           >
-            {analyzing ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-            ) : (
-              <Sparkles className="h-3.5 w-3.5 text-kavach-emerald" aria-hidden="true" />
-            )}
-            <span>{analyzing ? 'Analyzing...' : 'Run live analysis'}</span>
+            {analyzing ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : null}
+            <span>{analyzing ? 'Checking...' : 'Run live check'}</span>
           </button>
         </div>
 
         {decision !== 'pending' ? (
           <div
             role="status"
-            className={`mt-5 flex items-center justify-between gap-4 border p-4 text-xs ${
+            className={`mt-5 flex items-center justify-between gap-3 rounded-xl p-3.5 text-xs font-medium ${
               decision === 'cancelled'
-                ? 'border-kavach-emerald/50 bg-kavach-emerald/10 text-kavach-emerald'
-                : 'border-kavach-amber/50 bg-kavach-amber/10 text-kavach-amber'
+                ? 'bg-tone-safe-bg text-tone-safe'
+                : 'bg-tone-warn-bg text-tone-warn'
             }`}
           >
-            <span className="flex items-center gap-2 font-medium">
+            <span className="flex items-center gap-2">
               <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
               {decision === 'cancelled'
                 ? 'Simulated payment cancelled safely. No transaction occurred.'
                 : 'Demo continued by user choice. No real bank transfer was executed.'}
             </span>
-            <button
-              type="button"
-              onClick={() => setDecision('pending')}
-              className="underline hover:text-white"
-            >
+            <button type="button" onClick={() => setDecision('pending')} className="underline">
               Reset
             </button>
           </div>

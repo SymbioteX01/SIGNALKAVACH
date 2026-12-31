@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, Search } from 'lucide-react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { FileText, Search } from 'lucide-react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { z } from 'zod';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { SectionHeader } from '../../components/ui/SectionHeader';
@@ -34,7 +34,7 @@ interface LocationPrefill {
   };
 }
 
-function badgeToneForStatus(status: IncidentStatus) {
+function statusBadgeTone(status: IncidentStatus) {
   switch (status) {
     case 'ACTION_REQUIRED':
       return 'danger';
@@ -49,12 +49,13 @@ function badgeToneForStatus(status: IncidentStatus) {
 
 export function IncidentsPage() {
   const location = useLocation();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { notify } = useToast();
   const prefill = (location.state as LocationPrefill | null)?.prefillIncident;
 
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(searchParams.get('q') ?? '');
   const [statusFilter, setStatusFilter] = useState<'ALL' | IncidentStatus>('ALL');
   const [showForm, setShowForm] = useState(Boolean(prefill));
   const [title, setTitle] = useState(prefill?.title ?? '');
@@ -80,7 +81,7 @@ export function IncidentsPage() {
     setFormError(null);
     const parsed = createIncidentSchema.safeParse({ title, category, summary });
     if (!parsed.success) {
-      setFormError(parsed.error.issues[0]?.message ?? 'Invalid incident details.');
+      setFormError(parsed.error.issues[0]?.message ?? 'Invalid report details.');
       return;
     }
 
@@ -96,50 +97,39 @@ export function IncidentsPage() {
       });
       void queryClient.invalidateQueries({ queryKey: ['incidents'] });
       void queryClient.invalidateQueries({ queryKey: ['dashboard', 'summary'] });
-      notify(`${created.reference} saved to SQLite database.`, 'emerald');
+      notify(`${created.reference} saved.`, 'emerald');
       navigate(`/incidents/${created.id}`);
     } catch (error) {
-      setFormError(error instanceof Error ? error.message : 'Unable to save incident.');
+      setFormError(error instanceof Error ? error.message : 'Unable to save report.');
     } finally {
       setSubmitting(false);
     }
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <SectionHeader
-        index="05"
-        eyebrow="Incident Management"
+        icon={<FileText className="h-4 w-4" aria-hidden="true" />}
         title="My reports"
-        subtitle="Stored locally in SIGNALKAVACH under the local demo profile. Nothing is filed with the police automatically."
-        action={
-          <button
-            type="button"
-            onClick={() => setShowForm((prev) => !prev)}
-            className="kavach-btn-primary"
-          >
-            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{showForm ? 'Close form' : 'Report a fraud'}</span>
-          </button>
-        }
+        subtitle="Your reports, stored in this app. Nothing is filed with the police automatically."
       />
 
-      {showForm ? (
-        <form
-          onSubmit={(e) => void handleCreate(e)}
-          className="space-y-4 border border-kavach-emerald/40 bg-kavach-obsidian p-6"
-          noValidate
+      <div>
+        <button
+          type="button"
+          onClick={() => setShowForm((prev) => !prev)}
+          className="sk-btn-primary"
         >
-          <div className="flex items-center justify-between">
-            <h2 className="text-xs font-semibold uppercase tracking-[0.16em] text-kavach-emerald">
-              New Fraud Report
-            </h2>
-            <StatusBadge label="Not filed automatically" tone="outline" />
-          </div>
+          {showForm ? 'Close form' : 'Report a fraud'}
+        </button>
+      </div>
 
+      {showForm ? (
+        <form onSubmit={(e) => void handleCreate(e)} className="sk-card space-y-4 p-6" noValidate>
+          <h2 className="text-base font-bold text-ink-primary">New fraud report</h2>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div>
-              <label htmlFor="inc-title" className="block text-xs text-kavach-muted">
+              <label htmlFor="inc-title" className="block text-xs font-medium text-ink-body">
                 Title
               </label>
               <input
@@ -148,11 +138,11 @@ export function IncidentsPage() {
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g. Fake electricity bill SMS"
-                className="mt-1.5 w-full border border-white/20 bg-kavach-bg px-3 py-2 text-sm text-kavach-text focus:border-kavach-emerald focus:outline-none"
+                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-ink-primary focus:border-brand focus:outline-none"
               />
             </div>
             <div>
-              <label htmlFor="inc-category" className="block text-xs text-kavach-muted">
+              <label htmlFor="inc-category" className="block text-xs font-medium text-ink-body">
                 Category
               </label>
               <input
@@ -160,27 +150,27 @@ export function IncidentsPage() {
                 type="text"
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="mt-1.5 w-full border border-white/20 bg-kavach-bg px-3 py-2 text-sm text-kavach-text focus:border-kavach-emerald focus:outline-none"
+                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-ink-primary focus:border-brand focus:outline-none"
               />
             </div>
             <div>
-              <label htmlFor="inc-severity" className="block text-xs text-kavach-muted">
+              <label htmlFor="inc-severity" className="block text-xs font-medium text-ink-body">
                 Severity
               </label>
               <select
                 id="inc-severity"
                 value={severity}
                 onChange={(e) => setSeverity(e.target.value as RiskLevel)}
-                className="mt-1.5 w-full border border-white/20 bg-kavach-bg px-3 py-2 text-sm text-kavach-text focus:border-kavach-emerald focus:outline-none"
+                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-ink-primary focus:border-brand focus:outline-none"
               >
-                <option value="LOW">LOW</option>
-                <option value="MEDIUM">MEDIUM</option>
-                <option value="HIGH">HIGH</option>
-                <option value="CRITICAL">CRITICAL</option>
+                <option value="LOW">Low</option>
+                <option value="MEDIUM">Medium</option>
+                <option value="HIGH">High</option>
+                <option value="CRITICAL">Critical</option>
               </select>
             </div>
             <div>
-              <label htmlFor="inc-amount" className="block text-xs text-kavach-muted">
+              <label htmlFor="inc-amount" className="block text-xs font-medium text-ink-body">
                 Amount involved (optional)
               </label>
               <input
@@ -189,124 +179,117 @@ export function IncidentsPage() {
                 value={amountLabel}
                 onChange={(e) => setAmountLabel(e.target.value)}
                 placeholder="e.g. ₹1,840"
-                className="mt-1.5 w-full border border-white/20 bg-kavach-bg px-3 py-2 text-sm text-kavach-text focus:border-kavach-emerald focus:outline-none"
+                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-ink-primary focus:border-brand focus:outline-none"
               />
             </div>
           </div>
 
           <div>
-            <label htmlFor="inc-summary" className="block text-xs text-kavach-muted">
-              Description (never include OTP, UPI PIN, or password)
+            <label htmlFor="inc-summary" className="block text-xs font-medium text-ink-body">
+              Description (never enter OTP, UPI PIN or password)
             </label>
             <textarea
               id="inc-summary"
               rows={3}
               value={summary}
               onChange={(e) => setSummary(e.target.value)}
-              placeholder="Summarize what happened and any suspicious link or handle."
-              className="mt-1.5 w-full border border-white/20 bg-kavach-bg px-3 py-2 text-sm text-kavach-text focus:border-kavach-emerald focus:outline-none"
+              className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-ink-primary focus:border-brand focus:outline-none"
             />
           </div>
 
           {formError ? (
-            <p role="alert" className="text-xs text-red-300">
+            <p role="alert" className="text-xs font-medium text-tone-danger">
               {formError}
             </p>
           ) : null}
 
-          <div className="flex justify-end gap-3">
-            <button type="button" onClick={() => setShowForm(false)} className="kavach-btn-secondary">
+          <div className="flex justify-end gap-2.5">
+            <button type="button" onClick={() => setShowForm(false)} className="sk-btn-secondary">
               Cancel
             </button>
-            <button type="submit" disabled={submitting} className="kavach-btn-primary">
-              {submitting ? 'Saving...' : 'Save incident report'}
+            <button type="submit" disabled={submitting} className="sk-btn-primary">
+              {submitting ? 'Saving...' : 'Save report'}
             </button>
           </div>
         </form>
       ) : null}
 
-      {/* Search & filter */}
-      <div className="flex flex-col gap-3 border border-white/15 bg-kavach-obsidian p-4 md:flex-row md:items-center md:justify-between">
-        <div className="relative max-w-md flex-1">
-          <Search
-            className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-kavach-muted"
-            aria-hidden="true"
-          />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search by reference, title, or category"
-            aria-label="Search incidents"
-            className="w-full border border-white/20 bg-kavach-bg py-2 pl-9 pr-3 text-xs text-kavach-text placeholder:text-slate-500 focus:border-kavach-emerald focus:outline-none"
-          />
+      <div className="sk-card p-6">
+        <div className="flex flex-col gap-3 border-b border-surface-divider pb-4 md:flex-row md:items-center md:justify-between">
+          <h2 className="text-base font-bold text-ink-primary">All reports</h2>
+          <div className="relative w-full max-w-xs">
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Filter reports"
+              aria-label="Filter reports"
+              className="w-full rounded-lg border border-surface-border bg-surface-canvas py-1.5 pl-8 pr-3 text-xs text-ink-primary focus:border-brand focus:outline-none"
+            />
+          </div>
         </div>
 
-        <div className="flex flex-wrap gap-1.5">
+        <div className="mt-3 flex flex-wrap gap-1.5 pb-2">
           {STATUS_OPTIONS.map((st) => (
             <button
               key={st}
               type="button"
               onClick={() => setStatusFilter(st)}
-              className={`border px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] transition-colors ${
+              className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
                 statusFilter === st
-                  ? 'border-kavach-text bg-kavach-text text-kavach-obsidian'
-                  : 'border-white/20 bg-transparent text-kavach-muted hover:text-kavach-text'
+                  ? 'bg-brand text-white'
+                  : 'bg-slate-100 text-ink-body hover:bg-slate-200'
               }`}
             >
-              {st.replace('_', ' ')}
+              {st === 'ALL' ? 'All' : st.replace('_', ' ')}
             </button>
           ))}
         </div>
+
+        {incidentsQuery.isError ? (
+          <div className="mt-4">
+            <EmptyState
+              title="Server offline"
+              description="Start the FastAPI backend to view and create reports."
+            />
+          </div>
+        ) : incidentsQuery.isPending ? (
+          <p className="py-6 text-center text-sm text-ink-muted">Loading reports...</p>
+        ) : incidents.length === 0 ? (
+          <div className="mt-4">
+            <EmptyState
+              title="No reports yet"
+              description="Click Report a fraud above to create a new case record."
+            />
+          </div>
+        ) : (
+          <ul className="mt-2 divide-y divide-surface-divider">
+            {incidents.map((item) => (
+              <li key={item.id}>
+                <Link
+                  to={`/incidents/${item.id}`}
+                  className="flex flex-col gap-2 py-4 transition-colors hover:bg-slate-50/70 sm:flex-row sm:items-center sm:justify-between sm:px-2 sm:rounded-lg"
+                >
+                  <p className="text-sm font-medium text-ink-primary">
+                    {item.reference} · {item.title} ·{' '}
+                    <span className="font-normal text-ink-muted">
+                      {new Date(item.created_at).toLocaleDateString()}
+                    </span>
+                  </p>
+                  <StatusBadge
+                    label={item.status.replace('_', ' ')}
+                    tone={statusBadgeTone(item.status)}
+                  />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
-
-      {incidentsQuery.isError ? (
-        <EmptyState
-          title="Unable to load incidents"
-          description="Confirm FastAPI is running and reachable."
-        />
-      ) : incidentsQuery.isPending ? (
-        <div className="border border-white/15 bg-kavach-obsidian p-8 text-center text-xs text-kavach-muted">
-          Loading incidents...
-        </div>
-      ) : incidents.length === 0 ? (
-        <EmptyState
-          title="No incident reports found"
-          description="Create a fraud report above or adjust your search/status filter."
-        />
-      ) : (
-        <div className="divide-y divide-white/15 border border-white/15 bg-kavach-obsidian">
-          {incidents.map((item) => (
-            <Link
-              key={item.id}
-              to={`/incidents/${item.id}`}
-              className="flex flex-col gap-3 p-5 transition-colors hover:bg-kavach-panel-soft sm:flex-row sm:items-center sm:justify-between"
-            >
-              <div>
-                <div className="flex items-center gap-3">
-                  <span className="font-mono text-xs text-kavach-emerald">{item.reference}</span>
-                  <span className="text-sm font-medium text-kavach-text">{item.title}</span>
-                </div>
-                <p className="mt-1 text-xs text-kavach-muted">
-                  {item.category}
-                  {item.amount_label ? ` · ${item.amount_label}` : ''}
-                </p>
-              </div>
-
-              <div className="flex items-center gap-3">
-                <StatusBadge
-                  label={item.severity}
-                  tone={item.severity === 'CRITICAL' || item.severity === 'HIGH' ? 'danger' : 'outline'}
-                />
-                <StatusBadge
-                  label={item.status.replace('_', ' ')}
-                  tone={badgeToneForStatus(item.status)}
-                />
-              </div>
-            </Link>
-          ))}
-        </div>
-      )}
     </div>
   );
 }
